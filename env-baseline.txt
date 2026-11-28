@@ -1,0 +1,52 @@
+﻿==============================================
+ Java EE 课程项目 环境体检
+ 时间: 2026-11-28 18:20:23
+==============================================
+
+== 1. 操作系统 / PowerShell ==
+         OS: Microsoft Windows NT 10.0.26200.0
+         PowerShell: 5.1.26100.9818
+         计算机名: LAPTOP-AP7FTQKH    用户: Sylvan
+
+== 2. JDK ==
+  [FAIL] JAVA_HOME 指向的目录不存在: D:\Progarm Files\Java\jdk-21
+         请在 系统属性 -> 环境变量 中改正为 JDK 的安装目录
+  [FAIL] 找不到 java.exe: D:\Progarm Files\Java\jdk-21\bin\java.exe
+         javac -version: javac 21.0.4
+  [OK]   javac 在 PATH 中 (IDEA 内编译也需要)
+
+== 3. Maven ==
+  [WARN] 命令行没有独立 mvn, 使用 IDEA 内置 Maven 即可 (File -> Settings -> Build Tools -> Maven)
+  [OK]   本地仓库存在: C:\Users\Sylvan\.m2\repository
+
+== 4. Tomcat ==
+  [WARN] 未设置 CATALINA_HOME, 使用 IDEA 内置 Tomcat 运行即可
+         检查 IDEA: Run -> Edit Configurations -> + -> Tomcat Server -> Local
+
+== 5. MySQL ==
+  [OK]   服务 MySQL80 正在运行
+  [WARN] 服务 MySQL81 状态: StartPending
+  [OK]   3306 端口正在监听
+         客户端: C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe  Ver 8.0.13 for Win64 on x86_64 (MySQL Community Server - GPL)
+
+== 6. 其他工具 ==
+         git: git version 2.54.0.windows.1
+         node: v24.17.0
+         python: Python 3.11.9
+
+== 7. 端口检查 ==
+         8080: 空闲
+         3306: 已被占用/正在监听
+         50086: 已被占用/正在监听
+
+== 8. 结论 ==
+  [WARN] 共发现 5 个待处理项:
+    1. JAVA_HOME 指向的目录不存在: D:\Progarm Files\Java\jdk-21
+    2. 找不到 java.exe: D:\Progarm Files\Java\jdk-21\bin\java.exe
+    3. 命令行没有独立 mvn, 使用 IDEA 内置 Maven 即可 (File -> Settings -> Build Tools -> Maven)
+    4. 未设置 CATALINA_HOME, 使用 IDEA 内置 Tomcat 运行即可
+    5. 服务 MySQL81 状态: StartPending
+
+版本组合红线: Spring 5.x + javax.servlet + Tomcat 9; Spring 6.x + jakarta + Tomcat 10.1+
+三处 JDK 主版本必须一致: IDEA Project SDK / pom compiler target / Tomcat JVM
+
