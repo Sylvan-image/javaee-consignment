@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>JavaEE 课程项目 · 执行手册（精简版）</title>
+<style>
+  @page { size: A4; margin: 15mm 14mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 10.2pt; line-height: 1.55; color: #1a1a1a; margin: 0;
+  }
+  h1 { font-size: 20pt; margin: 0 0 4pt; letter-spacing: .5pt; }
+  h2 {
+    font-size: 13pt; margin: 16pt 0 7pt; padding-left: 8pt;
+    border-left: 3.5pt solid #1f3a5f; color: #1f3a5f;
+  }
+  h3 { font-size: 10.8pt; margin: 10pt 0 3pt; color: #1f3a5f; }
+  p { margin: 3pt 0; }
+  .sub { color: #666; font-size: 9pt; }
+  table { width: 100%; border-collapse: collapse; margin: 5pt 0 8pt; font-size: 9.3pt; }
+  th, td { border: .6pt solid #c9d2dd; padding: 3.2pt 5pt; text-align: left; vertical-align: top; }
+  th { background: #eef2f7; font-weight: 600; }
+  td.c, th.c { text-align: center; }
+  ol, ul { margin: 3pt 0 6pt; padding-left: 17pt; }
+  li { margin: 1.6pt 0; }
+  .cover { text-align: center; padding-top: 55mm; }
+  .cover .line { width: 60mm; height: 2.5pt; background: #b08d57; margin: 10pt auto 14pt; }
+  .cover .t2 { font-size: 11pt; color: #444; }
+  .cover .meta { margin-top: 22mm; font-size: 9.5pt; color: #555; line-height: 2; }
+  .tag {
+    display: inline-block; background: #1f3a5f; color: #fff;
+    font-size: 8.4pt; padding: 1.2pt 6pt; border-radius: 2pt; margin-right: 4pt;
+  }
+  .warn { border-left: 3pt solid #c0392b; background: #fdf3f2; padding: 5pt 8pt; margin: 6pt 0; font-size: 9.5pt; }
+  .ok { border-left: 3pt solid #2e7d54; background: #f1f8f4; padding: 5pt 8pt; margin: 6pt 0; font-size: 9.5pt; }
+  .pb { page-break-before: always; }
+  .keep { page-break-inside: avoid; }
+  code { font-family: Consolas, monospace; background: #f2f4f7; padding: 0 2pt; font-size: 9pt; }
+  .ck { font-family: "Segoe UI Symbol"; }
+  small { color: #666; }
+</style>
+</head>
+<body>
+
+<!-- ===== 封面 ===== -->
+<div class="cover">
+  <div class="sub">Java EE 企业级应用开发 · 期末分组项目</div>
+  <div class="line"></div>
+  <h1>执行手册（精简版）</h1>
+  <div class="t2">T15 奢侈品寄售鉴定平台 ｜ SSM 技术栈</div>
+  <div class="meta">
+    详细步骤 · 时间轴 · 交付标准 · 预期效果<br>
+    团队 2 人　｜　提交截止：第 16 周第二次课前（按 12 月 24 日倒排）<br>
+    编制日期：2026 年 11 月 29 日
+  </div>
+</div>
+
+<!-- ===== 一、总览 ===== -->
+<div class="pb">
+<h2>一、总览：只要记住三件事</h2>
+
+<h3>1. 技术栈不能换</h3>
+<p>必须 <b>Spring + Spring MVC + MyBatis（SSM）</b>。换成 Spring Boot、JPA、MyBatis-Plus 等方案，<b>总分直接 ≤ 60</b>。这是唯一一条没有商量余地的规则。</p>
+
+<h3>2. 交五个东西</h3>
+<table>
+  <tr><th style="width:22%">交付物</th><th>内容</th><th style="width:26%">验收要点</th></tr>
+  <tr><td>项目源码</td><td>Maven 工程，war 包，能部署到 Tomcat 9</td><td>不含 target / .idea / *.iml / 真实密码</td></tr>
+  <tr><td>db.sql</td><td>建库建表 + 约束索引 + 初始化数据</td><td>空库执行 0 报错；≥10 条数据</td></tr>
+  <tr><td>README.md</td><td>环境版本、部署步骤、导入方法、测试账号</td><td>陌生人照做能跑起来</td></tr>
+  <tr><td>项目文档</td><td>需求说明、表结构说明、功能清单、分工表</td><td>不要求 ER 图</td></tr>
+  <tr><td>演示材料</td><td>覆盖各角色、各状态的数据与演示脚本</td><td>答辩时能现场走通</td></tr>
+</table>
+
+<h3>3. 分数怎么来</h3>
+<table>
+  <tr><th>部分</th><th class="c">分值</th><th>说明</th></tr>
+  <tr><td>基础功能 B1–B8</td><td class="c">50</td><td>注册登录 8 / 拦截器 4 / 列表 8 / 分页 6 / 条件查询 8 / 新增 6 / 修改 6 / 逻辑删除 4</td></tr>
+  <tr><td>前端界面</td><td class="c">10</td><td>页面能看、能点、风格统一</td></tr>
+  <tr><td>扩展功能 E1–E10</td><td class="c">40</td><td>任选 4 项，每项 10 分；不足 4 项按实际计</td></tr>
+</table>
+<p><b>每个功能必须「五环齐全」：</b>页面 + Controller + Service + Mapper + 数据表。缺任何一环，该项不计分。</p>
+
+<div class="warn">
+<b>四个直接扣分项：</b>① 非 SSM ≤60；② 没有 db.sql 或脚本建不出库，所有数据相关功能不计分；③ 只有前端页面、没有真实查库，不计分；④ 抄袭 0 分。
+</div>
+</div>
+
+<!-- ===== 二、时间轴 ===== -->
+<div class="pb">
+<h2>二、时间轴：七个阶段</h2>
+<table>
+  <tr>
+    <th style="width:6%" class="c">阶段</th><th style="width:15%">日期</th><th style="width:24%">性质</th>
+    <th>具体产出</th><th style="width:20%">完成标志</th>
+  </tr>
+  <tr>
+    <td class="c">0</td><td>11/28–12/1</td><td><b>准备</b>（不写代码）</td>
+    <td>定题、分工、仓库、环境基线、材料对齐</td>
+    <td>两人环境都体检通过；仓库能 clone</td>
+  </tr>
+  <tr>
+    <td class="c">1</td><td>12/2–12/4</td><td><b>后端基础</b>（数据层）</td>
+    <td>12 张表、db.sql、表结构说明</td>
+    <td>两台机器空库执行 db.sql 均 0 报错</td>
+  </tr>
+  <tr>
+    <td class="c">2</td><td>12/5–12/8</td><td><b>纯后端</b></td>
+    <td>pom、三大框架配置、web.xml、分层、日志、分页插件、一个查库接口</td>
+    <td>启动无 SEVERE；浏览器访问接口返回数据库真实数据</td>
+  </tr>
+  <tr>
+    <td class="c">3</td><td>12/9–12/15</td><td><b>前后端并行</b>（工作量最大）</td>
+    <td>B1–B8 逐项落地，每天 1–2 个功能；12/15 全天统一前端外观</td>
+    <td>八项功能各自走通页面→数据库增删改查</td>
+  </tr>
+  <tr>
+    <td class="c">4</td><td>12/16–12/19</td><td><b>后端为主</b>，前端轻量配合</td>
+    <td>E1 权限、E2 图片、E7 状态流转、E4 图表</td>
+    <td>每项有独立入口、有数据、能演示</td>
+  </tr>
+  <tr>
+    <td class="c">5</td><td>12/20–12/22</td><td><b>文档与联调</b></td>
+    <td>README、项目文档四章、演示数据；全流程回归</td>
+    <td>干净环境按 README 复现成功</td>
+  </tr>
+  <tr>
+    <td class="c">6</td><td>12/23–12/24</td><td><b>交付执行</b></td>
+    <td>按评分顺序预演、练答辩、打包 zip</td>
+    <td>演示 8–10 分钟不卡壳；zip 可解压即跑</td>
+  </tr>
+</table>
+
+<h3>压缩预案（若 12/17 仍未到阶段 4）</h3>
+<ul>
+  <li>骨架必须 12/7 前跑通，否则砍扩展；</li>
+  <li>B1–B8 压到 5 天，只求五环齐全不求美观；</li>
+  <li>扩展砍到 3 项，优先保留 E1（权限）与 E7（状态流转）；</li>
+  <li>文档边做边写，不留到最后三天。</li>
+</ul>
+
+<div class="ok">
+<b>阶段性质速记：</b>0 其他 → 1 后端基础 → 2 纯后端 → 3 前后端同时 → 4 后端略多 → 5 文档+联调 → 6 交付执行。
+前端总量约 2 天，必须与后端并行，不能留到最后。
+</div>
+</div>
+
+<!-- ===== 三、详细步骤 ===== -->
+<div class="pb">
+<h2>三、详细步骤（按阶段执行）</h2>
+
+<h3>阶段 0　准备（11/28–12/1）</h3>
+<ol>
+  <li>两人各自修好 <code>JAVA_HOME</code>，指向 JDK 21 安装目录；改完重开终端与 IDEA。</li>
+  <li>各自跑一次环境体检脚本，确认 JDK / MySQL / Tomcat 三项通过，存下结果。</li>
+  <li>建立唯一代码仓库（GitHub 私有库），一人为 owner，另一人接受协作者邀请。</li>
+  <li>约定分支规则：<code>main</code> 常驻可运行，个人开发用 <code>feat-姓名-功能</code>，一天内合回。</li>
+  <li>锁死三条技术约定：JDK 主版本 21（IDEA SDK / pom target / Tomcat JVM 三处一致）、<code>db.sql</code> 禁用 CHECK 与外键约束、构建步骤写成 IDEA 操作（两人都没有 mvn 命令行）。</li>
+</ol>
+
+<h3>阶段 1　数据库设计（12/2–12/4）</h3>
+<ol>
+  <li>先出表清单（表名 / 作用 / 关键字段 / 关联），确认后再写 SQL，避免返工。</li>
+  <li>写 <code>db.sql</code>：建库 → 建表 → 索引 → 初始化数据，脚本可重复执行。</li>
+  <li>每表固定四列：<code>id</code>、<code>create_time</code>、<code>update_time</code>、<code>is_deleted</code>。</li>
+  <li>在两台机器（MySQL 8.0.13 与 8.0.43）各执行一遍，确认无报错、表数一致。</li>
+  <li>写表结构说明文档，替代 ER 图：每表字段表 + 关系文字说明。</li>
+  <li>把 <code>db.sql</code> 与说明提交入库。表结构唯一来源是脚本，不许在图形工具里直接改表。</li>
+</ol>
+
+<h3>阶段 2　SSM 骨架（12/5–12/8）</h3>
+<ol>
+  <li>建 Maven war 工程，<code>pom.xml</code> 按白名单加依赖，<code>servlet-api</code> 设 <code>provided</code>。</li>
+  <li>配 <code>web.xml</code> + Spring 容器 + Spring MVC 前端控制器 + MyBatis 数据源与 Mapper 扫描。</li>
+  <li>打开 SQL 日志与事务，确认能打印执行的 SQL。</li>
+  <li>写一个最小查库接口（如品牌列表），浏览器访问能看到数据库里的真实数据。</li>
+  <li>配好 Tomcat 9 运行配置，启动日志无 SEVERE、无连接池报错。</li>
+  <li>末尾定前端方案：JSP + JSTL 还是静态页 + AJAX，二选一后不再改。</li>
+</ol>
+
+<h3>阶段 3　基础功能 B1–B8（12/9–12/15）</h3>
+<ol>
+  <li>按 B1→B8 顺序做，每项必须五环齐全，做完一项验一项，不攒到最后。</li>
+  <li>B1 注册登录：密码 MD5 加盐，登录成功写 Session；失败给明确提示。</li>
+  <li>B2 拦截器：未登录访问后台页面跳登录页，已登录放行。</li>
+  <li>B3/B4/B5 列表、分页、条件查询：三者通常同一个页面，先做列表再叠分页再叠筛选。</li>
+  <li>B6/B7 新增与修改：表单校验、唯一性校验、成功回列表。</li>
+  <li>B8 逻辑删除：只把 <code>is_deleted</code> 置 1，列表查询一律带 <code>is_deleted = 0</code>。</li>
+  <li>12/15 统一前端：抽出公共头部/侧栏、统一按钮与表单样式、修交互 bug。</li>
+</ol>
+
+<h3>阶段 4　扩展功能（12/16–12/19）</h3>
+<ol>
+  <li>E1 权限：角色表 + 拦截器按角色拦 URL，后台菜单按角色显隐。</li>
+  <li>E2 图片：上传接口存本地目录 + 回显；列表/详情有封面图；加载失败有占位图。</li>
+  <li>E7 状态流转：寄售单状态机（待收件→已收件→鉴定中→已通过/已退回），非法跳转被拒绝。</li>
+  <li>E4 图表：后台首页按状态/品牌做 GROUP BY 统计，前端用图表库渲染。</li>
+</ol>
+</div>
+
+<!-- ===== 四、交付标准 ===== -->
+<div class="pb">
+<h2>四、交付标准</h2>
+
+<h3>1. 功能验收（逐项打勾）</h3>
+<table>
+  <tr><th style="width:20%">功能</th><th>至少要做到</th><th style="width:10%" class="c">分</th></tr>
+  <tr><td>B1 注册登录</td><td>注册写库；登录校验 MD5 加盐；错误提示；登录态保持</td><td class="c">8</td></tr>
+  <tr><td>B2 拦截器</td><td>未登录拦截后台；放行登录/静态资源</td><td class="c">4</td></tr>
+  <tr><td>B3 列表</td><td>查库渲染，空数据有空态</td><td class="c">8</td></tr>
+  <tr><td>B4 分页</td><td>页码/每页条数可切；总数正确</td><td class="c">6</td></tr>
+  <tr><td>B5 条件查询</td><td>≥2 个条件组合查询，条件回显</td><td class="c">8</td></tr>
+  <tr><td>B6 新增</td><td>表单校验 + 写库 + 回列表可见</td><td class="c">6</td></tr>
+  <tr><td>B7 修改</td><td>回显原值 + 保存生效</td><td class="c">6</td></tr>
+  <tr><td>B8 逻辑删除</td><td>标志位删除，列表不再出现，库中仍有记录</td><td class="c">4</td></tr>
+  <tr><td>前端界面</td><td>统一配色与间距；导航可用；无错位</td><td class="c">10</td></tr>
+  <tr><td>扩展 4 项</td><td>每项独立入口、有数据、能演示</td><td class="c">40</td></tr>
+</table>
+
+<h3>2. 交付物检查清单</h3>
+<ul>
+  <li><span class="ck">☐</span> 源码 zip 中无 <code>target/</code>、<code>.idea/</code>、<code>*.iml</code>、真实数据库密码</li>
+  <li><span class="ck">☐</span> <code>db.sql</code> 在空库执行 0 报错，表数与设计一致，初始化数据 ≥10 条</li>
+  <li><span class="ck">☐</span> <code>README.md</code> 写明 JDK / Tomcat / MySQL / IDEA 版本与启动步骤、测试账号</li>
+  <li><span class="ck">☐</span> 项目文档含需求说明、表结构说明、功能与页面清单、分工表</li>
+  <li><span class="ck">☐</span> 演示数据覆盖：三种角色、寄售各状态、订单各状态</li>
+  <li><span class="ck">☐</span> 在另一台电脑按 README 从零复现成功</li>
+</ul>
+
+<h3>3. 提交与演示</h3>
+<table>
+  <tr><th style="width:24%">项目</th><th>要求</th></tr>
+  <tr><td>提交时间</td><td>第 16 周第二次课前</td></tr>
+  <tr><td>打包命名</td><td><code>学号-姓名-项目名.zip</code></td></tr>
+  <tr><td>演示时长</td><td>8–10 分钟讲解 + 5 分钟答辩</td></tr>
+  <tr><td>演示场次</td><td>第 16 周第二次课、第 17 周第一次课</td></tr>
+</table>
+
+<div class="warn">
+<b>答辩会被追问的三类问题：</b>① 这段代码为什么这么写（讲不出 = 扣分）；② 数据库为什么这样设计；③ 某个功能如果数据量变大怎么办。<br>
+所以代码要朴素、分层清晰，不要用自己讲不明白的写法。
+</div>
+</div>
+
+<!-- ===== 五、效果 ===== -->
+<div class="pb">
+<h2>五、预期效果</h2>
+
+<h3>1. 业务主线（答辩按这条线走）</h3>
+<p style="margin:6pt 0">
+寄售申请 → 平台收件 → 鉴定工单 → 通过则上架 / 不通过则退回 → 买家下单 → 支付 → 发货收货 → 与卖家结算
+</p>
+<table>
+  <tr><th style="width:26%">环节</th><th>系统里的表现</th></tr>
+  <tr><td>寄售申请</td><td>用户填品牌、品类、成色、期望价，生成寄售单，状态「待收件」</td></tr>
+  <tr><td>收件与鉴定</td><td>后台登记收件；鉴定师创建鉴定工单，录入真/假结论</td></tr>
+  <tr><td>上架 / 退回</td><td>通过则生成商品并上架；不通过则寄售单转「已退回」</td></tr>
+  <tr><td>下单支付</td><td>买家下单生成订单与订单明细，支付后状态转「已支付」</td></tr>
+  <tr><td>结算</td><td>订单完成后生成结算单，记录应付卖家金额与状态</td></tr>
+</table>
+
+<h3>2. 页面清单（仿 Fashionphile 风格）</h3>
+<table>
+  <tr><th style="width:30%">页面</th><th>关键元素</th></tr>
+  <tr><td>首页</td><td>顶部导航 + 搜索 + 品牌分类入口 + 推荐商品网格</td></tr>
+  <tr><td>商品列表</td><td>左侧筛选（品牌/品类/价格区间）+ 卡片网格 + 底部分页</td></tr>
+  <tr><td>商品详情</td><td>大图 + 图集 + 价格 + 成色说明 + 加入订单</td></tr>
+  <tr><td>寄售申请</td><td>多步表单：选品牌品类 → 填成色与期望价 → 上传图 → 提交</td></tr>
+  <tr><td>我的寄售</td><td>寄售单列表 + 状态时间线（待收件→鉴定中→已上架）</td></tr>
+  <tr><td>后台鉴定工单</td><td>待鉴定列表 + 鉴定表单（结论/备注）+ 通过后一键上架</td></tr>
+</table>
+
+<h3>3. 演示脚本（8–10 分钟）</h3>
+<ol>
+  <li><b>0:00–1:00</b> 一句话介绍题目与技术栈，说明为什么用 SSM。</li>
+  <li><b>1:00–3:00</b> 用户注册登录 → 展示数据库里的密码是加盐 MD5 → 演示未登录被拦截。</li>
+  <li><b>3:00–5:00</b> 商品列表：筛选 + 分页 + 条件回显；进详情看真实数据。</li>
+  <li><b>5:00–7:00</b> 提交寄售单 → 后台收件 → 鉴定师录结论 → 通过上架（状态流转）。</li>
+  <li><b>7:00–8:30</b> 买家下单支付 → 生成结算；后台图表展示统计。</li>
+  <li><b>8:30–10:00</b> 打开 db.sql 讲表设计，打开 Mapper XML 讲一条多表查询。</li>
+</ol>
+
+<h3>4. 完成后的状态</h3>
+<div class="ok">
+<ul style="margin:0">
+  <li>两台电脑都能从零跑起来：执行 db.sql、IDEA 配置 Tomcat、启动访问首页；</li>
+  <li>八个基础功能各自页面可用，数据全部来自 MySQL；</li>
+  <li>四个扩展各有入口，能现场演示；</li>
+  <li>数据库 12 张表，关系清晰，脚本可重建；</li>
+  <li>答辩时每一段代码都能指着说清它做了什么。</li>
+</ul>
+</div>
+
+<p class="sub" style="margin-top:14pt">本手册只保留执行所需内容：做什么、什么时候做、做到什么程度算过。评分细则原文以课程 PDF 为准。</p>
+</div>
+
+</body>
+</html>
