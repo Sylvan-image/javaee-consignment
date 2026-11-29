@@ -36,9 +36,14 @@ JavaEE_Work/
 ├── check-env.ps1              # 环境体检脚本（PS 5.1，UTF8 BOM）
 ├── env-baseline.txt           # 环境基线输出，写 README「环境版本」时直接抄
 ├── 1.png                      # 时间轴表格
-├── 交付手册.pdf               # 实施计划与交付手册
+├── JavaEE课程项目_实施计划与交付手册.pdf      # 完整版手册（11 页，含评分要求与环境细节）
+├── JavaEE课程项目_执行手册_精简版.pdf          # 精简版（6 页，只留步骤、时间轴、交付标准）
+├── plan2.html                 # 精简版手册的可编辑源文件
 ├── docs/
-│   └── 协作清单.md            # 分工、材料对齐、每日同步模板
+│   ├── 协作清单.md            # 分工、材料对齐、每日同步模板
+│   ├── 数据库设计说明.md      # 12 张表字段、关系、状态枚举、校验结论
+│   ├── 队友接入清单.md        # 队友从零接入的步骤
+│   └── 阶段1-队友交付说明.txt # B 侧建库交付的说明原文
 ├── src/main/java/com/example/consignment/
 │   ├── controller/  service/  mapper/  entity/  dto/  vo/
 │   ├── interceptor/  config/  util/  exception/

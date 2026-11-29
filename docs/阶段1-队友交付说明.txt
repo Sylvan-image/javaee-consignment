@@ -1,0 +1,36 @@
+T15 阶段1 数据库设计 交付包
+==============================
+
+【内容】
+  db.sql                 12 张表建库建表脚本 + 初始化数据，可重复执行
+  数据库设计说明.md       表清单、字段表、关系说明、状态枚举、四关校验
+
+【来源】
+  仓库：github.com/Sylvan-image/javaee-consignment（私有）
+  分支：feat-b-consignment
+  本地提交：36d2bc4  db: 新增 T15 数据库设计（12 表 db.sql + 表结构说明）
+  基线提交：31c93d7
+  提交身份：Iris-678 <291659826+Iris-678@users.noreply.github.com>
+  说明：B 侧网络到 GitHub 不通（无代理），未能 pull 645950d、也未能 push，
+        由 A 侧把这两个文件应用到仓库后推送。
+
+【B 侧已实测（MySQL 8.0.43，root/123456）】
+  - mysql -uroot -p < db.sql 连跑两遍：exit 0，无 ERROR
+    首遍 12 条 Note 1051（DROP 空表提示），二遍 1 条 Note 1007（库已存在），均非错误
+  - 表数 12；0 外键；0 CHECK；全部 utf8mb4_general_ci + InnoDB
+  - 行数：role 3 / user 6 / brand 6 / category 6 / product 8 / product_image 10 /
+          consignment_order 6 / authentication 4 / orders 4 / order_item 5 /
+          payment 3 / settlement 2
+  - 6 个账号 password = MD5(CONCAT(salt,'123456')) 全部成立（32 位 hex / 16 位 salt）
+  - admin 登录行：1 行，role_id=1，is_deleted=0
+
+【请在 A 侧完成】
+  1. 把 db.sql 放到仓库根目录，数据库设计说明.md 放到 docs/
+  2. git add db.sql docs/数据库设计说明.md && git commit
+  3. 在 MySQL 8.0.13 上执行：mysql -uroot -p < db.sql
+     确认表数 12、行数与上表一致、无 ERROR
+  4. 推送后通知 B，B 再 git pull 更新 docs/协作清单.md（645950d）
+
+【注意】
+  - 表结构唯一来源是 db.sql；不要在 Navicat/IDEA 里直接改表
+  - 本次未包含 env-baseline-b.txt（环境基线，另有用途）
