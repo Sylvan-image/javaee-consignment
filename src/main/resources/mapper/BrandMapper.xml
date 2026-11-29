@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.consignment.mapper.BrandMapper">
+
+    <resultMap id="BaseResultMap" type="com.example.consignment.entity.Brand">
+        <id column="id" property="id"/>
+        <result column="brand_name_cn" property="brandNameCn"/>
+        <result column="brand_name_en" property="brandNameEn"/>
+        <result column="logo_url" property="logoUrl"/>
+        <result column="sort_no" property="sortNo"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, brand_name_cn, brand_name_en, logo_url, sort_no, create_time, update_time, is_deleted
+    </sql>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM brand
+        WHERE is_deleted = 0
+        ORDER BY sort_no ASC, id ASC
+    </select>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM brand
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </select>
+
+</mapper>

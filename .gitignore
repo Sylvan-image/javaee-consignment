@@ -27,3 +27,10 @@ logs/
 *.local
 application-local.properties
 db-local.properties
+
+# ---------- 本地配置与临时文件 ----------
+src/main/resources/jdbc.properties
+*.bundle
+
+# ---------- 本地运行环境 ----------
+.run/
