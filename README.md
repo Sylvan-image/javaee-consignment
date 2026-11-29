@@ -15,7 +15,7 @@ Java EE 企业级应用开发 期末综合项目 · 第 16 周第二次课前提
 
 | 组件 | 版本 | 说明 |
 |---|---|---|
-| JDK | 17（本机 21 亦可，三处主版本必须一致） | IDEA Project SDK / pom compiler target / Tomcat JVM |
+| JDK | 21（两人机器已统一；IDEA SDK / pom compiler / Tomcat JVM 三处一致） | 编译级别 release 21 |
 | Spring / Spring MVC | 5.3.39 | 只能用 5.x |
 | MyBatis | 3.5.16 + mybatis-spring 2.1.2 | 不用 MyBatis-Plus |
 | Servlet API | 4.0，scope=provided | 必须是 `javax.servlet`，不是 `jakarta` |
@@ -43,17 +43,18 @@ JavaEE_Work/
 │   ├── 协作清单.md            # 分工、材料对齐、每日同步模板
 │   ├── 数据库设计说明.md      # 12 张表字段、关系、状态枚举、校验结论
 │   ├── 队友接入清单.md        # 队友从零接入的步骤
-│   └── 阶段1-队友交付说明.txt # B 侧建库交付的说明原文
+│   ├── 阶段1-队友交付说明.txt # B 侧建库交付的说明原文
+│   └── 阶段2-品牌列表页.png   # 骨架自检页截图
 ├── src/main/java/com/example/consignment/
-│   ├── controller/  service/  mapper/  entity/  dto/  vo/
-│   ├── interceptor/  config/  util/  exception/
+│   ├── controller/  service/  mapper/  entity/
+│   └── common/               # Result 统一返回、GlobalExceptionHandler 全局异常
 ├── src/main/resources/
-│   ├── applicationContext.xml  spring-mvc.xml  mybatis-config.xml
-│   ├── jdbc.properties  log4j2.xml
+│   ├── applicationContext.xml  spring-mvc.xml  mybatis-config.xml  logback.xml
+│   ├── jdbc.properties（本地，未入库）  jdbc.properties.example
 │   └── mapper/*.xml
 └── src/main/webapp/
     ├── WEB-INF/web.xml  WEB-INF/views/
-    └── static/css/  js/  img/
+    └── static/vendor/bootstrap/   # Bootstrap 5.3.3 本地文件，离线可用
 ```
 
 ## 分工
@@ -111,6 +112,8 @@ chore: 更新依赖版本
 | 5 联调与文档 | 12/20–12/22 | README、项目文档、演示数据 |
 | 6 预演与打包 | 12/23–12/24 | 预演、答辩稿、提交压缩包 |
 
+当前进度：阶段 0、1、2 已完成（12 张表 + `db.sql` + SSM 骨架可运行），下一项为阶段 3 的 B1 注册登录。
+
 ## 环境要求
 
 | 工具 | 要求 |
@@ -124,10 +127,16 @@ chore: 更新依赖版本
 
 ## 部署步骤
 
-1. 新建数据库：`CREATE DATABASE consignment DEFAULT CHARSET utf8mb4;`
-2. 导入 `db.sql`（空库执行应 0 报错）
-3. 改 `src/main/resources/jdbc.properties` 中的账号密码
-4. IDEA 中配置 Tomcat 9，Deployment 选 war exploded，Context 设为 `/`
-5. 启动后访问 `http://localhost:8080/`
+前置：JDK 21、MySQL 8.0 服务运行、Tomcat 9（IDEA 内置或独立安装均可）。
+
+1. 建库：`CREATE DATABASE consignment DEFAULT CHARSET utf8mb4;`
+2. 导入 `db.sql`（空库执行应 0 报错，脚本自带建库建表与 63 条初始化数据）
+3. 复制 `src/main/resources/jdbc.properties.example` 为 `jdbc.properties`，填自己的数据库账号密码（该文件不入库）
+4. IDEA 打开本目录（识别为 Maven 工程）→ Project SDK 选 JDK 21 → Maven 面板执行 `clean package`
+5. Run/Debug Configurations 新增 Tomcat Server 9 → Deployment 添加 `consignment:war exploded`，Application context 填 `/consignment`
+6. 启动后访问：
+   - 品牌列表页 `http://localhost:8080/consignment/brand/list`
+   - JSON 自检 `http://localhost:8080/consignment/brand/api/list`
+7. 页面四关自检：列表有数据 → `/brand/api/1` 返回单条 → `/brand/api/999` 返回「品牌不存在」→ 断开网络刷新页面，样式不变（Bootstrap 已本地化）
 
 测试账号见 `db.sql` 初始化数据注释，演示前确认可登录。
