@@ -31,6 +31,15 @@
           AND is_deleted = 0
     </select>
 
+    <select id="selectByRoleId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `user`
+        WHERE role_id = #{roleId}
+          AND status = 1
+          AND is_deleted = 0
+        ORDER BY id ASC
+    </select>
+
     <insert id="insert" parameterType="com.example.consignment.entity.User"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO `user` (username, password, salt, phone, real_name, avatar, role_id, status)

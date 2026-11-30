@@ -6,5 +6,7 @@ public interface UserMapper {
 
     User selectByUsername(String username);
 
+    java.util.List<User> selectByRoleId(Long roleId);
+
     int insert(User user);
 }
