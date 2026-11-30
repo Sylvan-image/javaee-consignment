@@ -21,7 +21,7 @@ Java EE 企业级应用开发 期末综合项目 · 第 16 周第二次课前提
 | Servlet API | 4.0，scope=provided | 必须是 `javax.servlet`，不是 `jakarta` |
 | Tomcat | 9.0.x | 与 Spring 5 + javax 匹配 |
 | 数据库 | MySQL 8.0（本机 8.0.13） | 库名 `consignment`，utf8mb4 |
-| 视图 | JSP + JSTL + Bootstrap 5 | 不引入前端构建工具 |
+| 视图 | JSP + JSTL + 自研 `app.css` 设计系统 | 不引入前端构建工具，字体与样式全部本地 |
 | 构建 | Maven，打 war 包 | 禁止 Spring Boot |
 
 **版本红线**：Spring 5.x → `javax.servlet` → Tomcat 8.5/9；Spring 6.x → `jakarta` → Tomcat 10.1+。两者混用必然启动失败。
@@ -57,8 +57,10 @@ JavaEE_Work/
 │   ├── jdbc.properties（本地，未入库）  jdbc.properties.example
 │   └── mapper/*.xml
 └── src/main/webapp/
-    ├── WEB-INF/web.xml  WEB-INF/views/     # 含 403.jsp 无权访问、statistics.jsp 统计页
-    ├── static/vendor/bootstrap/            # Bootstrap 5.3.3 本地文件，离线可用
+    ├── WEB-INF/web.xml  WEB-INF/views/     # 含 common/head.jsp 公共头、403.jsp、statistics.jsp
+    ├── static/css/app.css                  # 设计系统：配色、排版、按钮、表格、卡片墙
+    ├── static/img/products/                # 13 张商品封面（700×875，白底）
+    ├── static/img/auth.jpg                 # 登录页侧图
     └── static/vendor/echarts/              # ECharts 5.5.1 本地文件，统计页用
 ```
 
@@ -171,7 +173,7 @@ chore: 更新依赖版本
    - 品牌列表页 `http://localhost:8080/consignment/brand/list`
    - JSON 自检 `http://localhost:8080/consignment/brand/api/list`
    - 统计页（管理员）`http://localhost:8080/consignment/statistics/index`
-7. 页面四关自检：列表有数据 → `/brand/api/1` 返回单条 → `/brand/api/999` 返回「品牌不存在」→ 断开网络刷新页面，样式不变（Bootstrap 已本地化）
+7. 页面四关自检：列表有数据 → `/brand/api/1` 返回单条 → `/brand/api/999` 返回「品牌不存在」→ 断开网络刷新页面，样式与字体不变（`app.css` 与 ECharts 均为本地文件）
 8. 图片上传：上传文件保存在部署目录的 `upload/` 下（war 解包目录内），首次上传会自动建目录；重新部署 war 时该目录会随解包目录重建，演示数据不依赖上传文件
 
 测试账号：`admin` / `auth01` / `seller01` / `seller02` / `buyer01` / `buyer02`，密码统一 `123456`；角色差异见「功能完成清单」。

@@ -35,3 +35,9 @@ src/main/resources/jdbc.properties
 # ---------- 本地运行环境 ----------
 .run/
 *.zip
+
+# 临时截图与构建日志
+_shots/
+_fp_home.png
+build.log
+
