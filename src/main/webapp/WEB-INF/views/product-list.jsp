@@ -14,8 +14,10 @@
     <div class="container">
         <a class="navbar-brand fw-semibold" href="${pageContext.request.contextPath}/product/list">奢侈品寄售鉴定平台</a>
         <div class="navbar-nav ms-auto flex-row gap-3 align-items-center">
-            <a class="nav-link small" href="${pageContext.request.contextPath}/brand/list">品牌管理</a>
-            <a class="nav-link small" href="${pageContext.request.contextPath}/product/list">商品管理</a>
+            <a class="nav-link small" href="${pageContext.request.contextPath}/brand/list">品牌</a>
+            <a class="nav-link small" href="${pageContext.request.contextPath}/product/list">商品</a>
+            <a class="nav-link small" href="${pageContext.request.contextPath}/consignment/list">寄售单</a>
+            <a class="nav-link small" href="${pageContext.request.contextPath}/authentication/list">鉴定工单</a>
             <c:choose>
                 <c:when test="${not empty sessionScope.sessionUser}">
                     <span class="navbar-text small">当前用户：<strong>${sessionScope.sessionUser.username}</strong></span>
