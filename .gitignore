@@ -34,3 +34,4 @@ src/main/resources/jdbc.properties
 
 # ---------- 本地运行环境 ----------
 .run/
+*.zip

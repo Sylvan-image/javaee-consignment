@@ -145,7 +145,7 @@ chore: 更新依赖版本
 | 5 联调与文档 | 12/20–12/22 | README、项目文档、演示数据 |
 | 6 预演与打包 | 12/23–12/24 | 预演、答辩稿、提交压缩包 |
 
-当前进度：阶段 0–4 已完成（12 张表、SSM 骨架、B1–B8、E1/E2/E7/E4），下一步是阶段 5 文档收尾与阶段 6 预演打包。
+当前进度：阶段 0–5 已完成（12 张表、SSM 骨架、B1–B8、E1/E2/E7/E4、三份交付文档），下一步是阶段 6 预演计时与最终打包。
 
 ## 环境要求
 
@@ -163,7 +163,7 @@ chore: 更新依赖版本
 前置：JDK 21、MySQL 8.0 服务运行、Tomcat 9（IDEA 内置或独立安装均可）。
 
 1. 建库：`CREATE DATABASE consignment DEFAULT CHARSET utf8mb4;`
-2. 导入 `db.sql`（空库执行应 0 报错，脚本自带建库建表与 63 条初始化数据）
+2. 导入 `db.sql`（空库执行应 0 报错，脚本自带建库建表与 129 条初始化数据）
 3. 复制 `src/main/resources/jdbc.properties.example` 为 `jdbc.properties`，填自己的数据库账号密码（该文件不入库）
 4. IDEA 打开本目录（识别为 Maven 工程）→ Project SDK 选 JDK 21 → Maven 面板执行 `clean package`
 5. Run/Debug Configurations 新增 Tomcat Server 9 → Deployment 添加 `consignment:war exploded`，Application context 填 `/consignment`
