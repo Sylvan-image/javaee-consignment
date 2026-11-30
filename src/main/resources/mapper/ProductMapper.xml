@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.consignment.mapper.ProductMapper">
+
+    <resultMap id="BaseResultMap" type="com.example.consignment.entity.Product">
+        <id column="id" property="id"/>
+        <result column="product_no" property="productNo"/>
+        <result column="title" property="title"/>
+        <result column="brand_id" property="brandId"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="consignment_id" property="consignmentId"/>
+        <result column="price" property="price"/>
+        <result column="original_price" property="originalPrice"/>
+        <result column="stock" property="stock"/>
+        <result column="cover_url" property="coverUrl"/>
+        <result column="description" property="description"/>
+        <result column="status" property="status"/>
+        <result column="publish_time" property="publishTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="brand_name" property="brandName"/>
+        <result column="category_name" property="categoryName"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        p.id,
+        p.product_no,
+        p.title,
+        p.brand_id,
+        p.category_id,
+        p.consignment_id,
+        p.price,
+        p.original_price,
+        p.stock,
+        p.cover_url,
+        p.description,
+        p.status,
+        p.publish_time,
+        p.create_time,
+        p.update_time,
+        p.is_deleted,
+        b.brand_name_cn AS brand_name,
+        c.category_name AS category_name
+    </sql>
+
+    <sql id="Join_Category_Brand">
+        FROM product p
+        LEFT JOIN brand b ON b.id = p.brand_id AND b.is_deleted = 0
+        LEFT JOIN category c ON c.id = p.category_id AND c.is_deleted = 0
+    </sql>
+
+    <select id="selectByCondition" parameterType="com.example.consignment.entity.ProductQuery"
+            resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        <include refid="Join_Category_Brand"/>
+        WHERE p.is_deleted = 0
+        <if test="brandId != null">
+            AND p.brand_id = #{brandId}
+        </if>
+        <if test="categoryId != null">
+            AND p.category_id = #{categoryId}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (p.title LIKE CONCAT('%', #{keyword}, '%')
+            OR p.product_no LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="minPrice != null">
+            AND p.price &gt;= #{minPrice}
+        </if>
+        <if test="maxPrice != null">
+            AND p.price &lt;= #{maxPrice}
+        </if>
+        <if test="status != null">
+            AND p.status = #{status}
+        </if>
+        ORDER BY p.id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        <include refid="Join_Category_Brand"/>
+        WHERE p.id = #{id}
+          AND p.is_deleted = 0
+    </select>
+
+    <insert id="insert" parameterType="com.example.consignment.entity.Product"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO product (
+            product_no, title, brand_id, category_id, consignment_id, price,
+            original_price, stock, cover_url, description, status, publish_time
+        ) VALUES (
+            #{productNo}, #{title}, #{brandId}, #{categoryId}, #{consignmentId}, #{price},
+            #{originalPrice}, #{stock}, #{coverUrl}, #{description}, #{status}, #{publishTime}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.example.consignment.entity.Product">
+        UPDATE product
+        SET product_no = #{productNo},
+            title = #{title},
+            brand_id = #{brandId},
+            category_id = #{categoryId},
+            consignment_id = #{consignmentId},
+            price = #{price},
+            original_price = #{originalPrice},
+            stock = #{stock},
+            cover_url = #{coverUrl},
+            description = #{description},
+            status = #{status},
+            publish_time = #{publishTime}
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </update>
+
+    <update id="logicalDelete">
+        UPDATE product
+        SET is_deleted = 1
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </update>
+
+</mapper>
