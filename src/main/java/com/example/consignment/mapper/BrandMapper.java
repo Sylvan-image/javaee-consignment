@@ -9,4 +9,10 @@ public interface BrandMapper {
     List<Brand> selectAll();
 
     Brand selectById(Long id);
+
+    int insert(Brand brand);
+
+    int update(Brand brand);
+
+    int logicalDelete(Long id);
 }

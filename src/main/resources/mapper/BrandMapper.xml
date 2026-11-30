@@ -32,4 +32,27 @@
           AND is_deleted = 0
     </select>
 
+    <insert id="insert" parameterType="com.example.consignment.entity.Brand"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO brand (brand_name_cn, brand_name_en, logo_url, sort_no)
+        VALUES (#{brandNameCn}, #{brandNameEn}, #{logoUrl}, #{sortNo})
+    </insert>
+
+    <update id="update" parameterType="com.example.consignment.entity.Brand">
+        UPDATE brand
+        SET brand_name_cn = #{brandNameCn},
+            brand_name_en = #{brandNameEn},
+            logo_url = #{logoUrl},
+            sort_no = #{sortNo}
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </update>
+
+    <update id="logicalDelete">
+        UPDATE brand
+        SET is_deleted = 1
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </update>
+
 </mapper>
