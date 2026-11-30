@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.consignment.mapper.ConsignmentOrderMapper">
+
+    <resultMap id="BaseResultMap" type="com.example.consignment.entity.ConsignmentOrder">
+        <id column="id" property="id"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="seller_id" property="sellerId"/>
+        <result column="seller_name" property="sellerName"/>
+        <result column="item_name" property="itemName"/>
+        <result column="brand_id" property="brandId"/>
+        <result column="brand_name" property="brandName"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="category_name" property="categoryName"/>
+        <result column="expected_price" property="expectedPrice"/>
+        <result column="item_desc" property="itemDesc"/>
+        <result column="status" property="status"/>
+        <result column="receive_time" property="receiveTime"/>
+        <result column="remark" property="remark"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        co.id,
+        co.order_no,
+        co.seller_id,
+        u.username AS seller_name,
+        co.item_name,
+        co.brand_id,
+        b.brand_name_cn AS brand_name,
+        co.category_id,
+        c.category_name AS category_name,
+        co.expected_price,
+        co.item_desc,
+        co.status,
+        co.receive_time,
+        co.remark,
+        co.create_time,
+        co.update_time,
+        co.is_deleted
+    </sql>
+
+    <sql id="Join_Tables">
+        FROM consignment_order co
+        LEFT JOIN user u ON u.id = co.seller_id AND u.is_deleted = 0
+        LEFT JOIN brand b ON b.id = co.brand_id AND b.is_deleted = 0
+        LEFT JOIN category c ON c.id = co.category_id AND c.is_deleted = 0
+    </sql>
+
+    <select id="selectByCondition" parameterType="com.example.consignment.entity.ConsignmentQuery"
+            resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        <include refid="Join_Tables"/>
+        WHERE co.is_deleted = 0
+        <if test="status != null">
+            AND co.status = #{status}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND u.username LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        ORDER BY co.create_time DESC, co.id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        <include refid="Join_Tables"/>
+        WHERE co.id = #{id}
+          AND co.is_deleted = 0
+    </select>
+
+    <insert id="insert" parameterType="com.example.consignment.entity.ConsignmentOrder"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO consignment_order (
+            order_no, seller_id, item_name, brand_id, category_id,
+            expected_price, item_desc, status, remark
+        ) VALUES (
+            #{orderNo}, #{sellerId}, #{itemName}, #{brandId}, #{categoryId},
+            #{expectedPrice}, #{itemDesc}, #{status}, #{remark}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.example.consignment.entity.ConsignmentOrder">
+        UPDATE consignment_order
+        SET item_name = #{itemName},
+            brand_id = #{brandId},
+            category_id = #{categoryId},
+            expected_price = #{expectedPrice},
+            item_desc = #{itemDesc},
+            remark = #{remark}
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE consignment_order
+        SET status = #{status}
+        <if test="receiveTime != null">
+            , receive_time = #{receiveTime}
+        </if>
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </update>
+
+    <update id="logicalDelete">
+        UPDATE consignment_order
+        SET is_deleted = 1
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </update>
+
+</mapper>
