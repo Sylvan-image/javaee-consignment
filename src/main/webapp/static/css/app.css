@@ -991,3 +991,17 @@ table.data .tools { display: flex; align-items: center; gap: 14px; }
 table.data .tools form { display: inline-flex; margin: 0; }
 table.data .cell-title { max-width: 34ch; }
 
+
+/* ---- table breathing room ---- */
+table.data thead th { padding: 15px 16px 13px; }
+table.data tbody td { padding: 17px 16px; }
+table.data > thead > tr > th:first-child,
+table.data > tbody > tr > td:first-child { padding-left: 28px; }
+table.data > thead > tr > th:last-child,
+table.data > tbody > tr > td:last-child { padding-right: 28px; }
+.panel-flush { overflow-x: auto; }
+table.data .cell-title { font-size: 14.5px; }
+
+table.data td.mono, table.data td.dim.mono { white-space: nowrap; }
+table.data td .cell-note { max-width: 30ch; }
+
