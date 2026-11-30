@@ -1,5 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -18,6 +19,8 @@
             <a class="nav-link small" href="${pageContext.request.contextPath}/product/list">商品</a>
             <a class="nav-link small" href="${pageContext.request.contextPath}/consignment/list">寄售单</a>
             <a class="nav-link small" href="${pageContext.request.contextPath}/authentication/list">鉴定工单</a>
+
+            <c:if test="${sessionScope.sessionUser.roleId == 1}"><a class="nav-link small" href="${pageContext.request.contextPath}/statistics/index">统计</a></c:if>
             <c:choose>
                 <c:when test="${not empty sessionScope.sessionUser}">
                     <span class="navbar-text small">当前用户：<strong>${sessionScope.sessionUser.username}</strong></span>
@@ -113,7 +116,14 @@
                         <td>
                             <c:choose>
                                 <c:when test="${not empty product.coverUrl}">
-                                    <img src="${product.coverUrl}" alt="${product.title}" style="width:56px;height:42px;object-fit:cover" onerror="this.style.display='none'">
+                                    <c:choose>
+                                        <c:when test="${fn:startsWith(product.coverUrl, 'http')}">
+                                            <img src="${product.coverUrl}" alt="${product.title}" style="width:56px;height:42px;object-fit:cover" onerror="this.style.display='none'">
+                                        </c:when>
+                                        <c:otherwise>
+                                            <img src="${pageContext.request.contextPath}${product.coverUrl}" alt="${product.title}" style="width:56px;height:42px;object-fit:cover" onerror="this.style.display='none'">
+                                        </c:otherwise>
+                                    </c:choose>
                                 </c:when>
                                 <c:otherwise>
                                     <span class="text-muted small">无图</span>

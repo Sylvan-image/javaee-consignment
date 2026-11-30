@@ -1,5 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -18,6 +19,8 @@
             <a class="nav-link small" href="${pageContext.request.contextPath}/product/list">商品</a>
             <a class="nav-link small" href="${pageContext.request.contextPath}/consignment/list">寄售单</a>
             <a class="nav-link small" href="${pageContext.request.contextPath}/authentication/list">鉴定工单</a>
+
+            <c:if test="${sessionScope.sessionUser.roleId == 1}"><a class="nav-link small" href="${pageContext.request.contextPath}/statistics/index">统计</a></c:if>
             <c:choose>
                 <c:when test="${not empty sessionScope.sessionUser}">
                     <span class="navbar-text small">当前用户：<strong>${sessionScope.sessionUser.username}</strong></span>
@@ -44,7 +47,7 @@
             <c:if test="${product.id != null}">
                 <c:url var="actionUrl" value="/product/edit/${product.id}"/>
             </c:if>
-            <form method="post" action="${actionUrl}">
+            <form method="post" action="${actionUrl}" enctype="multipart/form-data">
                 <div class="row g-3">
                     <div class="col-md-4">
                         <label class="form-label" for="productNo">商品编号</label>
@@ -98,7 +101,12 @@
                     </div>
                     <div class="col-md-8">
                         <label class="form-label" for="coverUrl">封面图 URL</label>
-                        <input class="form-control" id="coverUrl" name="coverUrl" value="${product.coverUrl}" placeholder="https://...">
+                        <input class="form-control" id="coverUrl" name="coverUrl" value="${product.coverUrl}" placeholder="https://... 或 /upload/xxx.jpg">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="image">上传封面图</label>
+                        <input class="form-control" id="image" name="image" type="file" accept="image/*">
+                        <div class="form-text">jpg/jpeg/png/gif/webp，≤5MB；上传后覆盖封面图 URL。</div>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label" for="publishTime">上架时间</label>
@@ -109,6 +117,19 @@
                         <textarea class="form-control" id="description" name="description" rows="3">${product.description}</textarea>
                     </div>
                 </div>
+                <c:if test="${not empty product.coverUrl}">
+                    <div class="mt-3">
+                        <div class="text-muted small mb-1">当前封面图</div>
+                        <c:choose>
+                            <c:when test="${fn:startsWith(product.coverUrl, 'http')}">
+                                <img src="${product.coverUrl}" alt="封面" class="border rounded" style="max-height:140px">
+                            </c:when>
+                            <c:otherwise>
+                                <img src="${pageContext.request.contextPath}${product.coverUrl}" alt="封面" class="border rounded" style="max-height:140px">
+                            </c:otherwise>
+                        </c:choose>
+                    </div>
+                </c:if>
                 <div class="mt-4 d-flex gap-2">
                     <button class="btn btn-primary" type="submit">保存</button>
                     <a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/product/list">取消</a>

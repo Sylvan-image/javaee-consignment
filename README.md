@@ -41,20 +41,25 @@ JavaEE_Work/
 ├── plan2.html                 # 精简版手册的可编辑源文件
 ├── docs/
 │   ├── 协作清单.md            # 分工、材料对齐、每日同步模板
+│   ├── 项目文档.md            # 需求说明、表结构说明、功能与页面清单、分工
+│   ├── 演示脚本.md            # 8–10 分钟演示流程与状态覆盖
 │   ├── 数据库设计说明.md      # 12 张表字段、关系、状态枚举、校验结论
 │   ├── 队友接入清单.md        # 队友从零接入的步骤
 │   ├── 阶段1-队友交付说明.txt # B 侧建库交付的说明原文
-│   └── 阶段2-品牌列表页.png   # 骨架自检页截图
+│   ├── 阶段2-品牌列表页.png   # 骨架自检页截图
+│   └── 阶段2-品牌列表页-离线样式.png
 ├── src/main/java/com/example/consignment/
 │   ├── controller/  service/  mapper/  entity/
+│   ├── interceptor/          # LoginInterceptor 登录校验、RoleInterceptor 角色权限
 │   └── common/               # Result 统一返回、GlobalExceptionHandler 全局异常
 ├── src/main/resources/
 │   ├── applicationContext.xml  spring-mvc.xml  mybatis-config.xml  logback.xml
 │   ├── jdbc.properties（本地，未入库）  jdbc.properties.example
 │   └── mapper/*.xml
 └── src/main/webapp/
-    ├── WEB-INF/web.xml  WEB-INF/views/
-    └── static/vendor/bootstrap/   # Bootstrap 5.3.3 本地文件，离线可用
+    ├── WEB-INF/web.xml  WEB-INF/views/     # 含 403.jsp 无权访问、statistics.jsp 统计页
+    ├── static/vendor/bootstrap/            # Bootstrap 5.3.3 本地文件，离线可用
+    └── static/vendor/echarts/              # ECharts 5.5.1 本地文件，统计页用
 ```
 
 ## 分工
@@ -71,6 +76,34 @@ JavaEE_Work/
 | 文档 | 表结构说明、需求说明 1–2 章 | 功能与页面清单、需求说明 3–4 章 |
 
 **共享文件唯一所有者**：`pom.xml`、`web.xml`、Spring 配置 → A；`app.css`、公共 JSP 片段 → B。改动前先在群里说。
+
+## 功能完成清单
+
+基础功能 B1–B8（共 50 分）与扩展 E1/E2/E7/E4（共 40 分）均已实现，五环齐全（表 + Mapper + Service + Controller + JSP）。
+
+| 编号 | 功能 | 落点 | 页面/接口 |
+|---|---|---|---|
+| B1 | 注册登录（MD5 加盐） | `UserController` `/login` `/register`，`UserServiceImpl` 用 `MD5(CONCAT(salt,password))` | `user/login.jsp`、`user/register.jsp` |
+| B2 | 登录拦截 | `LoginInterceptor`，排除 `/login` `/register` `/static/**` | 未登录访问任何列表 302 回登录页 |
+| B3 | 列表 | brand / product / consignment_order / authentication 四个列表 | `/brand/list` `/product/list` `/consignment/list` `/authentication/list` |
+| B4 | 分页 | PageHelper 5.3.3，`pageNum`/`pageSize` 透传 | 各列表页底部分页条 |
+| B5 | 条件查询 | `ProductQuery` / `ConsignmentQuery` 动态 `<if>`；商品按品牌、品类、关键字、价格区间、状态组合 | `/product/list?brandId=1&status=1...` 翻页保持条件 |
+| B6 | 新增 | 品牌、商品、寄售单、鉴定工单四个新增表单 | `/xxx/add` |
+| B7 | 修改 | 同上四类编辑，回显后保存 | `/xxx/edit/{id}` |
+| B8 | 逻辑删除 | 全部 `UPDATE ... SET is_deleted = 1`，列表过滤 `is_deleted = 0` | 列表行「删除」按钮 |
+| E1 | 角色权限控制 | `RoleInterceptor`：管理员可写品牌/商品、查看统计；鉴定师可看鉴定工单；普通用户可提交寄售单；越权返回 403 | `403.jsp` |
+| E2 | 图片上传 | `POST /product/upload`、商品表单 `enctype=multipart/form-data`，落盘到 `upload/`，写入 `product_image` 表 | `product-form.jsp` 上传 + 预览，列表缩略图 |
+| E7 | 寄售单状态流转 | `ConsignmentOrderService.changeStatus` 状态机：0 待收件 → 1 已收件 → 2 鉴定中 → 3 已通过 / 4 已退回，非法跳转拒绝 | `/consignment/status/{id}`，列表状态按钮 |
+| E4 | 统计图表 | `StatisticsMapper` 四个 GROUP BY 聚合，前端 ECharts 渲染 | `/statistics/index`、`/statistics/api/overview` |
+
+演示账号（密码统一 `123456`，`db.sql` 中以 `MD5(CONCAT(salt,'123456'))` 存储）：
+
+| 账号 | 角色 | 用途 |
+|---|---|---|
+| admin | 管理员（role_id=1） | 品牌/商品维护、查看统计、全部数据 |
+| auth01 | 鉴定师（role_id=2） | 鉴定工单录入与结论 |
+| seller01 / seller02 | 普通用户（role_id=3） | 提交寄售单、查看自己的寄售状态 |
+| buyer01 / buyer02 | 普通用户（role_id=3） | 浏览商品 |
 
 ## 协作流程
 
@@ -112,7 +145,7 @@ chore: 更新依赖版本
 | 5 联调与文档 | 12/20–12/22 | README、项目文档、演示数据 |
 | 6 预演与打包 | 12/23–12/24 | 预演、答辩稿、提交压缩包 |
 
-当前进度：阶段 0、1、2 已完成（12 张表 + `db.sql` + SSM 骨架可运行），下一项为阶段 3 的 B1 注册登录。
+当前进度：阶段 0–4 已完成（12 张表、SSM 骨架、B1–B8、E1/E2/E7/E4），下一步是阶段 5 文档收尾与阶段 6 预演打包。
 
 ## 环境要求
 
@@ -137,6 +170,8 @@ chore: 更新依赖版本
 6. 启动后访问：
    - 品牌列表页 `http://localhost:8080/consignment/brand/list`
    - JSON 自检 `http://localhost:8080/consignment/brand/api/list`
+   - 统计页（管理员）`http://localhost:8080/consignment/statistics/index`
 7. 页面四关自检：列表有数据 → `/brand/api/1` 返回单条 → `/brand/api/999` 返回「品牌不存在」→ 断开网络刷新页面，样式不变（Bootstrap 已本地化）
+8. 图片上传：上传文件保存在部署目录的 `upload/` 下（war 解包目录内），首次上传会自动建目录；重新部署 war 时该目录会随解包目录重建，演示数据不依赖上传文件
 
-测试账号见 `db.sql` 初始化数据注释，演示前确认可登录。
+测试账号：`admin` / `auth01` / `seller01` / `seller02` / `buyer01` / `buyer02`，密码统一 `123456`；角色差异见「功能完成清单」。

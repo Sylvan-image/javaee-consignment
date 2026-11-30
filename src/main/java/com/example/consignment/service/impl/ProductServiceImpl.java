@@ -3,8 +3,10 @@ package com.example.consignment.service.impl;
 import com.example.consignment.entity.Brand;
 import com.example.consignment.entity.Category;
 import com.example.consignment.entity.Product;
+import com.example.consignment.entity.ProductImage;
 import com.example.consignment.entity.ProductQuery;
 import com.example.consignment.mapper.CategoryMapper;
+import com.example.consignment.mapper.ProductImageMapper;
 import com.example.consignment.mapper.ProductMapper;
 import com.example.consignment.service.BrandService;
 import com.example.consignment.service.ProductService;
@@ -19,12 +21,15 @@ import java.util.List;
 public class ProductServiceImpl implements ProductService {
 
     private final ProductMapper productMapper;
+    private final ProductImageMapper productImageMapper;
     private final BrandService brandService;
     private final CategoryMapper categoryMapper;
 
     @Autowired
-    public ProductServiceImpl(ProductMapper productMapper, BrandService brandService, CategoryMapper categoryMapper) {
+    public ProductServiceImpl(ProductMapper productMapper, ProductImageMapper productImageMapper,
+                              BrandService brandService, CategoryMapper categoryMapper) {
         this.productMapper = productMapper;
+        this.productImageMapper = productImageMapper;
         this.brandService = brandService;
         this.categoryMapper = categoryMapper;
     }
@@ -67,5 +72,24 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<Category> listCategories() {
         return categoryMapper.selectAll();
+    }
+
+    @Override
+    public void saveMainImage(Long productId, String imageUrl) {
+        if (productId == null || imageUrl == null || imageUrl.trim().isEmpty()) {
+            return;
+        }
+        productImageMapper.logicalDeleteByProductId(productId);
+        ProductImage image = new ProductImage();
+        image.setProductId(productId);
+        image.setImageUrl(imageUrl.trim());
+        image.setIsMain(1);
+        image.setSortNo(1);
+        productImageMapper.insert(image);
+    }
+
+    @Override
+    public List<ProductImage> listImages(Long productId) {
+        return productImageMapper.selectByProductId(productId);
     }
 }

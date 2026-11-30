@@ -3,6 +3,7 @@ package com.example.consignment.service;
 import com.example.consignment.entity.Brand;
 import com.example.consignment.entity.Category;
 import com.example.consignment.entity.Product;
+import com.example.consignment.entity.ProductImage;
 import com.example.consignment.entity.ProductQuery;
 import com.github.pagehelper.PageInfo;
 
@@ -23,4 +24,8 @@ public interface ProductService {
     List<Brand> listBrands();
 
     List<Category> listCategories();
+
+    void saveMainImage(Long productId, String imageUrl);
+
+    List<ProductImage> listImages(Long productId);
 }

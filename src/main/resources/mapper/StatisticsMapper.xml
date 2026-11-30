@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.consignment.mapper.StatisticsMapper">
+
+    <select id="productCountByBrand" resultType="java.util.LinkedHashMap">
+        SELECT b.brand_name_cn AS name, COUNT(p.id) AS value
+        FROM brand b
+        LEFT JOIN product p ON p.brand_id = b.id AND p.is_deleted = 0
+        WHERE b.is_deleted = 0
+        GROUP BY b.id, b.brand_name_cn
+        ORDER BY value DESC, b.id ASC
+    </select>
+
+    <select id="consignmentCountByStatus" resultType="java.util.LinkedHashMap">
+        SELECT status AS name, COUNT(*) AS value
+        FROM consignment_order
+        WHERE is_deleted = 0
+        GROUP BY status
+        ORDER BY status ASC
+    </select>
+
+    <select id="paymentSumByMonth" resultType="java.util.LinkedHashMap">
+        SELECT DATE_FORMAT(pay_time, '%Y-%m') AS name, SUM(amount) AS value
+        FROM payment
+        WHERE is_deleted = 0 AND status = 1 AND pay_time IS NOT NULL
+        GROUP BY DATE_FORMAT(pay_time, '%Y-%m')
+        ORDER BY name ASC
+    </select>
+
+    <select id="authCountByResult" resultType="java.util.LinkedHashMap">
+        SELECT result AS name, COUNT(*) AS value
+        FROM authentication
+        WHERE is_deleted = 0
+        GROUP BY result
+        ORDER BY result ASC
+    </select>
+
+</mapper>
