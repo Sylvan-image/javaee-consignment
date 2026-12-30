@@ -89,6 +89,23 @@
                     <label class="label" for="publishTime">上架时间</label>
                     <input class="input" id="publishTime" name="publishTime" value="${product.publishTime}" placeholder="2026-11-01T10:00:00">
                 </div>
+                <div class="form-row">
+                    <label class="label" for="conditionGrade">成色等级</label>
+                    <select class="select" id="conditionGrade" name="conditionGrade">
+                        <option value="">请选择</option>
+                        <option value="全新" ${product.conditionGrade == '全新' ? 'selected' : ''}>全新</option>
+                        <option value="98新" ${product.conditionGrade == '98新' ? 'selected' : ''}>98新</option>
+                        <option value="95新" ${product.conditionGrade == '95新' ? 'selected' : ''}>95新</option>
+                        <option value="9成新" ${product.conditionGrade == '9成新' ? 'selected' : ''}>9成新</option>
+                        <option value="85新" ${product.conditionGrade == '85新' ? 'selected' : ''}>85新</option>
+                        <option value="8成新" ${product.conditionGrade == '8成新' ? 'selected' : ''}>8成新</option>
+                    </select>
+                    <p class="form-hint">二手孤品必填，商城卡片会展示成色徽标。</p>
+                </div>
+                <div class="form-row">
+                    <label class="label" for="defectDesc">瑕疵描述</label>
+                    <input class="input" id="defectDesc" name="defectDesc" value="${fn:escapeXml(product.defectDesc)}" placeholder="如 边角轻微磨损、内里有使用痕迹">
+                </div>
                 <div class="form-row form-row-wide">
                     <label class="label" for="description">商品描述</label>
                     <textarea class="input" id="description" name="description" rows="4" placeholder="成色、尺寸、配件、瑕疵说明">${product.description}</textarea>

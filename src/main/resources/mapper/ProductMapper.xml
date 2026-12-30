@@ -15,6 +15,8 @@
         <result column="stock" property="stock"/>
         <result column="cover_url" property="coverUrl"/>
         <result column="description" property="description"/>
+        <result column="condition_grade" property="conditionGrade"/>
+        <result column="defect_desc" property="defectDesc"/>
         <result column="status" property="status"/>
         <result column="publish_time" property="publishTime"/>
         <result column="create_time" property="createTime"/>
@@ -36,6 +38,8 @@
         p.stock,
         p.cover_url,
         p.description,
+        p.condition_grade,
+        p.defect_desc,
         p.status,
         p.publish_time,
         p.create_time,
@@ -89,10 +93,12 @@
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO product (
             product_no, title, brand_id, category_id, consignment_id, price,
-            original_price, stock, cover_url, description, status, publish_time
+            original_price, stock, cover_url, description, condition_grade, defect_desc,
+            status, publish_time
         ) VALUES (
             #{productNo}, #{title}, #{brandId}, #{categoryId}, #{consignmentId}, #{price},
-            #{originalPrice}, #{stock}, #{coverUrl}, #{description}, #{status}, #{publishTime}
+            #{originalPrice}, #{stock}, #{coverUrl}, #{description},
+            #{conditionGrade}, #{defectDesc}, #{status}, #{publishTime}
         )
     </insert>
 
@@ -108,6 +114,8 @@
             stock = #{stock},
             cover_url = #{coverUrl},
             description = #{description},
+            condition_grade = #{conditionGrade},
+            defect_desc = #{defectDesc},
             status = #{status},
             publish_time = #{publishTime}
         WHERE id = #{id}

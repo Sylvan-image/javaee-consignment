@@ -12,7 +12,7 @@
 <div class="page-head">
     <div class="head-row">
         <div>
-            <div class="eyebrow">Consignment</div>
+            <div class="eyebrow">Consignment · 后台</div>
             <h1>寄售单</h1>
         </div>
         <div class="count">共 ${pageInfo.total} 张 · 第 ${pageInfo.pageNum} / ${pageInfo.pages} 页</div>
@@ -25,11 +25,15 @@
             <label class="label" for="status">状态</label>
             <select class="select" id="status" name="status">
                 <option value="">全部状态</option>
-                <option value="0" ${query.status == 0 ? 'selected' : ''}>待收件</option>
-                <option value="1" ${query.status == 1 ? 'selected' : ''}>已收件</option>
+                <option value="0" ${query.status == 0 ? 'selected' : ''}>待寄出</option>
+                <option value="1" ${query.status == 1 ? 'selected' : ''}>已签收</option>
                 <option value="2" ${query.status == 2 ? 'selected' : ''}>鉴定中</option>
-                <option value="3" ${query.status == 3 ? 'selected' : ''}>已通过</option>
-                <option value="4" ${query.status == 4 ? 'selected' : ''}>已退回</option>
+                <option value="3" ${query.status == 3 ? 'selected' : ''}>真品·待选择</option>
+                <option value="4" ${query.status == 4 ? 'selected' : ''}>假货·待退回</option>
+                <option value="5" ${query.status == 5 ? 'selected' : ''}>存档在仓待售</option>
+                <option value="6" ${query.status == 6 ? 'selected' : ''}>已退回自售</option>
+                <option value="7" ${query.status == 7 ? 'selected' : ''}>已售出</option>
+                <option value="8" ${query.status == 8 ? 'selected' : ''}>已取消</option>
             </select>
         </div>
         <div class="field field-span2">
@@ -53,66 +57,96 @@
             </div>
         </c:when>
         <c:otherwise>
-            <table class="data data-wide">
+            <table class="data data-wide data-consignment">
                 <thead>
                 <tr>
                     <th scope="col" style="width:132px">单号</th>
                     <th scope="col" style="width:92px">寄售人</th>
                     <th scope="col" class="col-item">物品</th>
                     <th scope="col" style="width:104px">期望价</th>
-                    <th scope="col" style="width:92px">状态</th>
-                    <th scope="col" style="width:132px">收件时间</th>
+                    <th scope="col" style="width:112px">状态</th>
+                    <th scope="col" style="width:132px">签收时间</th>
+                    <th scope="col" class="col-pickup" style="width:250px">上门取件信息</th>
                     <th scope="col" style="width:238px">操作</th>
                 </tr>
                 </thead>
                 <tbody>
                 <c:forEach items="${pageInfo.list}" var="order">
                     <tr>
-                        <td class="mono">${order.orderNo}</td>
-                        <td>${order.sellerName}</td>
+                        <td class="mono"><c:out value="${order.orderNo}"/></td>
+                        <td><c:out value="${order.sellerName}"/></td>
                         <td>
-                            <div class="cell-title">${order.itemName}</div>
-                            <div class="cell-sub">${order.brandName}</div>
-                            <c:if test="${not empty order.remark}">
-                                <div class="cell-note">${order.remark}</div>
-                            </c:if>
+                            <div class="cell-title"><c:out value="${order.itemName}"/></div>
+                            <div class="cell-sub"><c:out value="${order.brandName}"/></div>
+                            <c:if test="${not empty order.remark}"><div class="cell-note"><c:out value="${order.remark}"/></div></c:if>
                         </td>
-                        <td class="price-cell">¥${order.expectedPrice}</td>
+                        <td class="price-cell">¥<c:out value="${order.expectedPrice}"/></td>
                         <td>
                             <c:choose>
-                                <c:when test="${order.status == 0}"><span class="pill">待收件</span></c:when>
-                                <c:when test="${order.status == 1}"><span class="pill pill-info">已收件</span></c:when>
+                                <c:when test="${order.status == 0}"><span class="pill">待寄出</span></c:when>
+                                <c:when test="${order.status == 1}"><span class="pill pill-info">已签收</span></c:when>
                                 <c:when test="${order.status == 2}"><span class="pill pill-warn">鉴定中</span></c:when>
-                                <c:when test="${order.status == 3}"><span class="pill pill-ok">已通过</span></c:when>
-                                <c:when test="${order.status == 4}"><span class="pill pill-bad">已退回</span></c:when>
-                                <c:otherwise><span class="pill">未知</span></c:otherwise>
+                                <c:when test="${order.status == 3}"><span class="pill pill-ok">真品·待选择</span></c:when>
+                                <c:when test="${order.status == 4}"><span class="pill pill-bad">假货·待退回</span></c:when>
+                                <c:when test="${order.status == 5}"><span class="pill pill-ok">存档在仓</span></c:when>
+                                <c:when test="${order.status == 6}"><span class="pill">已退回自售</span></c:when>
+                                <c:when test="${order.status == 7}"><span class="pill pill-ok">已售出</span></c:when>
+                                <c:otherwise><span class="pill">已取消</span></c:otherwise>
                             </c:choose>
                         </td>
-                        <td class="dim mono">${order.receiveTime}</td>
+                        <td class="dim mono"><c:out value="${order.receiveTime}"/></td>
+                        <td class="dim col-pickup" style="white-space:normal">
+                            <c:choose>
+                                <c:when test="${not empty order.pickupAddress}">
+                                    <div>地址：<c:out value="${order.pickupAddress}"/></div>
+                                    <div>预约：<c:out value="${order.pickupTime}"/></div>
+                                    <c:if test="${not empty order.returnTrackingNo}">
+                                        <div>回寄单号：<c:out value="${order.returnTrackingNo}"/></div>
+                                    </c:if>
+                                </c:when>
+                                <c:otherwise><span class="dim">卖家未填写</span></c:otherwise>
+                            </c:choose>
+                        </td>
                         <td>
                             <div class="tools tools-nowrap">
-                                <a class="btn-ghost" href="${ctx}/consignment/edit/${order.id}">编辑</a>
                                 <c:if test="${order.status == 0}">
-                                    <form method="post" action="${ctx}/consignment/status/${order.id}">
-                                        <input type="hidden" name="status" value="1">
-                                        <button class="btn-ghost" type="submit">收件</button>
+                                    <form method="post" action="${ctx}/admin/consignment/status/${order.id}">
+                                        <input type="hidden" name="status" value="1"><button class="btn-ghost" type="submit">签收</button>
                                     </form>
                                 </c:if>
                                 <c:if test="${order.status == 1}">
-                                    <form method="post" action="${ctx}/consignment/status/${order.id}">
-                                        <input type="hidden" name="status" value="2">
-                                        <button class="btn-ghost" type="submit">送鉴定</button>
+                                    <form method="post" action="${ctx}/admin/consignment/status/${order.id}">
+                                        <input type="hidden" name="status" value="2"><button class="btn-ghost" type="submit">确认送鉴</button>
+                                    </form>
+                                </c:if>
+                                <c:if test="${order.status == 5}">
+                                    <form method="post" action="${ctx}/admin/consignment/status/${order.id}">
+                                        <input type="hidden" name="status" value="6"><button class="btn-ghost" type="submit">撤仓退回</button>
                                     </form>
                                 </c:if>
                                 <c:if test="${order.status == 2}">
-                                    <form method="post" action="${ctx}/consignment/status/${order.id}">
-                                        <input type="hidden" name="status" value="3">
-                                        <button class="btn-ghost" type="submit">通过</button>
+                                    <a class="btn-ghost" href="${ctx}/authentication/workbench/${order.id}">鉴定工作台</a>
+                                </c:if>
+                                <c:if test="${order.status == 3}">
+                                    <span class="dim">等待卖家在个人中心选择上架 / 退回</span>
+                                </c:if>
+                                <c:if test="${order.status == 4}">
+                                    <form method="post" action="${ctx}/admin/consignment/status/${order.id}">
+                                        <input type="hidden" name="status" value="6"><button class="btn-ghost" type="submit">确认退回</button>
                                     </form>
-                                    <form method="post" action="${ctx}/consignment/status/${order.id}">
-                                        <input type="hidden" name="status" value="4">
-                                        <button class="btn-ghost is-danger" type="submit">退回</button>
-                                    </form>
+                                    <span class="dim">假货：仅鉴定费 ¥199，待回寄</span>
+                                </c:if>
+                                <c:if test="${order.status == 4 or order.status == 6}">
+                                    <c:choose>
+                                        <c:when test="${empty order.returnTrackingNo}">
+                                            <form method="post" action="${ctx}/admin/consignment/return-track/${order.id}" style="margin:0" class="tools-nowrap">
+                                                <input class="input" type="text" name="trackingNo" maxlength="64"
+                                                       placeholder="回寄单号" required style="width:120px">
+                                                <button class="btn-ghost" type="submit">登记回寄</button>
+                                            </form>
+                                        </c:when>
+                                        <c:otherwise><span class="pill pill-info">已回寄 ${order.returnTrackingNo}</span></c:otherwise>
+                                    </c:choose>
                                 </c:if>
                                 <form method="post" action="${ctx}/consignment/delete/${order.id}" onsubmit="return confirm('确认删除该寄售单？')">
                                     <button class="btn-link-quiet" type="submit">删除</button>

@@ -1,0 +1,431 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.consignment.mapper.PortalMapper">
+
+    <!-- ================= 商品浏览 / 购物车 ================= -->
+    <select id="listOnSale" resultType="java.util.LinkedHashMap">
+        SELECT p.id AS id, p.product_no AS productNo, p.title AS title,
+               b.brand_name_cn AS brandName, c.category_name AS categoryName,
+               p.price AS price, p.original_price AS originalPrice,
+               p.cover_url AS coverUrl, p.description AS description,
+               p.condition_grade AS conditionGrade, p.defect_desc AS defectDesc,
+               p.stock AS stock, p.status AS status, p.consignment_id AS consignmentId
+        FROM product p
+        LEFT JOIN brand b ON b.id = p.brand_id
+        LEFT JOIN category c ON c.id = p.category_id
+        <!-- 二手寄售孤品：已售出(status=2)也保留在列表中，加 SOLD 灰标，不让商品凭空消失 -->
+        WHERE p.is_deleted = 0 AND p.status IN (1, 2)
+        <if test="brandId != null"> AND p.brand_id = #{brandId} </if>
+        <if test="categoryId != null"> AND p.category_id = #{categoryId} </if>
+        <if test="keyword != null and keyword != ''"> AND p.title LIKE CONCAT('%', #{keyword}, '%') </if>
+        ORDER BY CASE WHEN p.status = 1 THEN 0 ELSE 1 END ASC, p.publish_time DESC, p.id DESC
+    </select>
+
+    <select id="getProduct" resultType="java.util.LinkedHashMap">
+        SELECT p.id AS id, p.product_no AS productNo, p.title AS title,
+               b.brand_name_cn AS brandName, c.category_name AS categoryName,
+               p.price AS price, p.original_price AS originalPrice,
+               p.cover_url AS coverUrl, p.description AS description,
+               p.condition_grade AS conditionGrade, p.defect_desc AS defectDesc,
+               p.stock AS stock, p.status AS status, p.consignment_id AS consignmentId
+        FROM product p
+        LEFT JOIN brand b ON b.id = p.brand_id
+        LEFT JOIN category c ON c.id = p.category_id
+        WHERE p.id = #{id} AND p.is_deleted = 0
+    </select>
+
+    <select id="listCart" resultType="java.util.LinkedHashMap">
+        SELECT c.id AS cartId, c.product_id AS productId, c.quantity AS quantity,
+               p.title AS title, p.cover_url AS coverUrl, p.price AS price,
+               (p.price * c.quantity) AS subtotal, p.status AS productStatus
+        FROM cart c JOIN product p ON p.id = c.product_id
+        WHERE c.user_id = #{userId} AND c.is_deleted = 0 AND p.is_deleted = 0
+        ORDER BY c.id ASC
+    </select>
+
+    <insert id="addCart">
+        INSERT INTO cart (user_id, product_id, quantity, create_time, is_deleted)
+        VALUES (#{userId}, #{productId}, 1, NOW(), 0)
+        <!-- 每件商品为独立实物孤品，按唯一商品 ID 固定 1 件，绝不累加数量 -->
+        ON DUPLICATE KEY UPDATE quantity = 1, is_deleted = 0
+    </insert>
+
+    <update id="removeCart">
+        UPDATE cart SET is_deleted = 1 WHERE user_id = #{userId} AND product_id = #{productId}
+    </update>
+
+    <update id="clearCart">
+        UPDATE cart SET is_deleted = 1 WHERE user_id = #{userId} AND is_deleted = 0
+    </update>
+
+    <!-- ================= 下单 / 支付 / 结算 ================= -->
+    <insert id="insertOrder">
+        INSERT INTO orders (order_no, user_id, total_amount, status, receiver_address, receiver_phone, remark, create_time)
+        VALUES (#{orderNo}, #{userId}, #{total}, 0, #{receiverAddress}, #{receiverPhone}, #{remark}, NOW())
+    </insert>
+
+    <select id="selectOrderId" resultType="java.lang.Long">
+        SELECT id FROM orders WHERE order_no = #{orderNo} LIMIT 1
+    </select>
+
+    <select id="getOrder" resultType="java.util.LinkedHashMap">
+        SELECT id AS id, order_no AS orderNo, user_id AS userId,
+               total_amount AS totalAmount, status AS status,
+               receiver_address AS receiverAddress, receiver_phone AS receiverPhone,
+               pay_time AS payTime, finish_time AS finishTime,
+               tracking_no AS trackingNo, remark AS remark
+        FROM orders WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <insert id="insertOrderItem">
+        INSERT INTO order_item (order_id, product_id, product_title, price, quantity, subtotal, create_time)
+        VALUES (#{orderId}, #{productId}, #{title}, #{price}, #{qty}, #{price} * #{qty}, NOW())
+    </insert>
+
+    <insert id="insertPayment">
+        INSERT INTO payment (order_id, pay_no, pay_method, amount, status, create_time)
+        VALUES (#{orderId}, #{payNo}, #{method}, #{amount}, 0, NOW())
+    </insert>
+
+    <update id="updateOrderPaid">
+        UPDATE orders SET status = 1, pay_time = NOW() WHERE id = #{orderId} AND status = 0
+    </update>
+
+    <update id="updatePaymentPaid">
+        UPDATE payment SET status = 1, pay_time = NOW() WHERE order_id = #{orderId} AND status = 0
+    </update>
+
+    <update id="updateProductSold">
+        UPDATE product SET status = 2, stock = 0 WHERE id = #{productId} AND status = 1
+    </update>
+
+    <update id="updateConsignmentSold">
+        UPDATE consignment_order
+        SET status = 7, sold_time = NOW(), sale_price = #{price}
+        WHERE id = #{consignmentId} AND status = 5
+    </update>
+
+    <update id="closeStorage">
+        UPDATE storage_record SET status = 0, out_time = NOW()
+        WHERE consignment_id = #{consignmentId} AND status = 1
+    </update>
+
+    <insert id="insertSettlement">
+        INSERT INTO settlement (settlement_no, consignment_id, order_id, seller_id,
+                                amount, commission, status, remark, create_time)
+        VALUES (#{settlementNo}, #{consignmentId}, #{orderId}, #{sellerId},
+                #{amount}, #{commission}, 0, #{remark}, NOW())
+    </insert>
+
+    <select id="listOrders" resultType="java.util.LinkedHashMap">
+        SELECT id AS id, order_no AS orderNo, total_amount AS totalAmount,
+               status AS status, receiver_address AS receiverAddress, receiver_phone AS receiverPhone,
+               pay_time AS payTime, finish_time AS finishTime,
+               tracking_no AS trackingNo, remark AS remark, create_time AS createTime
+        FROM orders WHERE user_id = #{userId} AND is_deleted = 0
+        ORDER BY create_time DESC, id DESC
+    </select>
+
+    <!-- 管理员发货：仅待支付完成（status=1 待发货）的订单可发货，写入单号并置为运输中(4) -->
+    <update id="adminShip">
+        UPDATE orders SET tracking_no = #{trackingNo}, status = 4, finish_time = NOW()
+        WHERE id = #{id} AND status = 1 AND is_deleted = 0
+    </update>
+
+    <!-- 管理员确认签收：仅运输中(4)可推进到已签收(5) -->
+    <update id="adminReceive">
+        UPDATE orders SET status = 5 WHERE id = #{id} AND status = 4 AND is_deleted = 0
+    </update>
+
+    <!-- 只改自己的订单，防止越权填写他人快递单号 -->
+    <select id="listOrderItems" resultType="java.util.LinkedHashMap">
+        SELECT id AS id, product_id AS productId, product_title AS title,
+               price AS price, quantity AS quantity, subtotal AS subtotal
+        FROM order_item WHERE order_id = #{orderId} AND is_deleted = 0
+        ORDER BY id ASC
+    </select>
+
+    <insert id="insertOrderFee">
+        INSERT INTO order_fee (order_id, fee_code, fee_name, amount, create_time)
+        VALUES (#{orderId}, #{feeCode}, #{feeName}, #{amount}, NOW())
+    </insert>
+
+    <select id="listOrderFees" resultType="java.util.LinkedHashMap">
+        SELECT id AS id, fee_code AS feeCode, fee_name AS feeName, amount AS amount
+        FROM order_fee WHERE order_id = #{orderId} ORDER BY id ASC
+    </select>
+
+    <select id="listAllUsers" resultType="java.util.LinkedHashMap">
+        SELECT u.id AS id, u.username AS username, u.phone AS phone,
+               u.real_name AS realName, u.role_id AS roleId, u.status AS status,
+               u.create_time AS createTime
+        FROM `user` u WHERE u.role_id = 3 AND u.is_deleted = 0
+        ORDER BY u.id ASC
+    </select>
+
+    <select id="listAllOrders" resultType="java.util.LinkedHashMap">
+        SELECT o.id AS id, o.order_no AS orderNo, o.user_id AS userId,
+               u.username AS username, o.total_amount AS totalAmount,
+               o.status AS status, o.pay_time AS payTime,
+               o.receiver_address AS receiverAddress, o.receiver_phone AS receiverPhone,
+               o.tracking_no AS trackingNo,
+               o.remark AS remark, o.create_time AS createTime,
+               (SELECT COUNT(*) FROM order_item oi WHERE oi.order_id = o.id AND oi.is_deleted = 0) AS itemCount
+        FROM orders o LEFT JOIN `user` u ON u.id = o.user_id
+        WHERE o.is_deleted = 0
+        ORDER BY o.create_time DESC, o.id DESC
+    </select>
+
+    <!-- ================= 费用规则 / 账单 ================= -->
+    <select id="listFeeRules" resultType="java.util.LinkedHashMap">
+        SELECT id AS id, fee_code AS feeCode, fee_name AS feeName,
+               amount AS amount, unit AS unit, remark AS remark
+        FROM fee_rule WHERE is_deleted = 0 ORDER BY id ASC
+    </select>
+
+    <select id="countBill" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM fee_bill WHERE bill_no = #{billNo}
+    </select>
+
+    <insert id="insertFeeBill">
+        INSERT INTO fee_bill (bill_no, consignment_id, seller_id, fee_type, amount,
+                              period, status, remark, create_time, is_deleted)
+        VALUES (#{billNo}, #{consignmentId}, #{sellerId}, #{feeType}, #{amount},
+                #{period}, 0, #{remark}, NOW(), 0)
+    </insert>
+
+    <select id="listBills" resultType="java.util.LinkedHashMap">
+        SELECT fb.id AS id, fb.bill_no AS billNo, fb.consignment_id AS consignmentId,
+               fb.fee_type AS feeType, fb.amount AS amount, fb.period AS period,
+               fb.status AS status, fb.pay_time AS payTime, fb.remark AS remark,
+               co.item_name AS itemName
+        FROM fee_bill fb
+        LEFT JOIN consignment_order co ON co.id = fb.consignment_id
+        WHERE fb.seller_id = #{userId} AND fb.is_deleted = 0
+        ORDER BY fb.period DESC, fb.id DESC
+    </select>
+
+    <select id="listAllBills" resultType="java.util.LinkedHashMap">
+        SELECT fb.id AS id, fb.bill_no AS billNo, fb.consignment_id AS consignmentId,
+               fb.fee_type AS feeType, fb.amount AS amount, fb.period AS period,
+               fb.status AS status, fb.pay_time AS payTime, fb.remark AS remark,
+               co.item_name AS itemName, u.username AS sellerName
+        FROM fee_bill fb
+        LEFT JOIN consignment_order co ON co.id = fb.consignment_id
+        LEFT JOIN `user` u ON u.id = fb.seller_id
+        WHERE fb.is_deleted = 0
+        ORDER BY fb.period DESC, fb.id DESC
+    </select>
+
+    <select id="getBill" resultType="java.util.LinkedHashMap">
+        SELECT id AS id, bill_no AS billNo, seller_id AS sellerId, status AS status
+        FROM fee_bill WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <update id="payBill">
+        UPDATE fee_bill SET status = 1, pay_time = NOW() WHERE id = #{id} AND status = 0
+    </update>
+
+    <update id="voidBillsByConsignment">
+        UPDATE fee_bill SET is_deleted = 1 WHERE consignment_id = #{consignmentId}
+    </update>
+
+    <!-- ================= 仓储 / 月结 ================= -->
+    <insert id="insertStorage">
+        INSERT INTO storage_record (consignment_id, product_id, in_time,
+                                    monthly_storage_fee, monthly_care_fee,
+                                    last_billed_period, status, create_time)
+        VALUES (#{consignmentId}, #{productId}, NOW(), #{storageFee}, #{careFee},
+                #{period}, 1, NOW())
+    </insert>
+
+    <update id="bindStorageProduct">
+        UPDATE storage_record SET product_id = #{productId}
+        WHERE consignment_id = #{consignmentId} AND product_id IS NULL
+    </update>
+
+    <select id="getStorage" resultType="java.util.LinkedHashMap">
+        SELECT id AS id, consignment_id AS consignmentId, product_id AS productId,
+               in_time AS inTime, monthly_storage_fee AS storageFee,
+               monthly_care_fee AS careFee, last_billed_period AS lastBilledPeriod
+        FROM storage_record WHERE consignment_id = #{consignmentId} AND status = 1 LIMIT 1
+    </select>
+
+    <select id="listActiveStorage" resultType="java.util.LinkedHashMap">
+        SELECT sr.id AS id, sr.consignment_id AS consignmentId, sr.product_id AS productId,
+               sr.in_time AS inTime, sr.monthly_storage_fee AS storageFee,
+               sr.monthly_care_fee AS careFee, sr.last_billed_period AS lastBilledPeriod,
+               co.seller_id AS sellerId, co.item_name AS itemName
+        FROM storage_record sr
+        JOIN consignment_order co ON co.id = sr.consignment_id
+        WHERE sr.status = 1 AND co.status = 5
+    </select>
+
+    <update id="updateStorageBilled">
+        UPDATE storage_record SET last_billed_period = #{period} WHERE id = #{id}
+    </update>
+
+    <!-- ================= 真品存档：由寄售单生成商品 ================= -->
+    <insert id="insertProductFromConsignment">
+        INSERT INTO product (product_no, title, brand_id, category_id, consignment_id,
+                             price, original_price, stock, cover_url, description,
+                             condition_grade, defect_desc, status, publish_time, create_time)
+        SELECT #{productNo}, co.item_name, COALESCE(co.brand_id, 1),
+               COALESCE(co.category_id, 1), co.id, #{price}, NULL, 1,
+               #{coverUrl}, co.item_desc,
+               #{conditionGrade}, #{defectDesc}, 1, NOW(), NOW()
+        FROM consignment_order co WHERE co.id = #{consignmentId}
+    </insert>
+
+    <select id="selectProductIdByNo" resultType="java.lang.Long">
+        SELECT id FROM product WHERE product_no = #{productNo} LIMIT 1
+    </select>
+
+    <!-- 同一寄售单只对应一件孤品，防止卖家存档与管理员上架重复生成商品 -->
+    <select id="selectProductIdByConsignment" resultType="java.lang.Long">
+        SELECT id FROM product WHERE consignment_id = #{consignmentId} AND is_deleted = 0 ORDER BY id DESC LIMIT 1
+    </select>
+
+    <!-- ================= 寄售单 ================= -->
+    <select id="listMyConsignments" resultType="java.util.LinkedHashMap">
+        SELECT co.id AS id, co.order_no AS orderNo, co.item_name AS itemName,
+               b.brand_name_cn AS brandName, co.expected_price AS expectedPrice,
+               co.status AS status, co.auth_result AS authResult, co.item_desc AS itemDesc,
+               co.pickup_address AS pickupAddress, co.pickup_time AS pickupTime,
+               co.return_tracking_no AS returnTrackingNo,
+               co.appraised_price AS appraisedPrice, co.appraisal_status AS appraisalStatus,
+               (SELECT a.remark FROM authentication a WHERE a.consignment_id = co.id AND a.is_deleted = 0 ORDER BY a.id DESC LIMIT 1) AS authRemark,
+               (SELECT a.result FROM authentication a WHERE a.consignment_id = co.id AND a.is_deleted = 0 ORDER BY a.id DESC LIMIT 1) AS authResultLatest,
+               (SELECT a.auth_time FROM authentication a WHERE a.consignment_id = co.id AND a.is_deleted = 0 ORDER BY a.id DESC LIMIT 1) AS authTime,
+               (SELECT a.evidence_url FROM authentication a WHERE a.consignment_id = co.id AND a.is_deleted = 0 ORDER BY a.id DESC LIMIT 1) AS evidenceUrl,
+               co.storage_choice AS storageChoice, co.in_stock_time AS inStockTime,
+               co.sale_price AS salePrice, co.create_time AS createTime
+        FROM consignment_order co
+        LEFT JOIN brand b ON b.id = co.brand_id
+        WHERE co.seller_id = #{sellerId} AND co.is_deleted = 0
+        ORDER BY co.create_time DESC, co.id DESC
+    </select>
+
+    <select id="getConsignment" resultType="java.util.LinkedHashMap">
+        SELECT co.id AS id, co.order_no AS orderNo, co.seller_id AS sellerId,
+               co.item_name AS itemName, co.expected_price AS expectedPrice,
+               co.appraised_price AS appraisedPrice, co.appraisal_status AS appraisalStatus,
+               co.appraised_by AS appraisedBy, co.item_desc AS itemDesc,
+               co.status AS status, co.auth_result AS authResult,
+               co.return_tracking_no AS returnTrackingNo,
+               co.storage_choice AS storageChoice, co.brand_id AS brandId,
+               co.category_id AS categoryId
+        FROM consignment_order co WHERE co.id = #{id} AND co.is_deleted = 0
+    </select>
+
+    <update id="setAuthResult">
+        UPDATE consignment_order SET auth_result = #{result} WHERE id = #{id}
+    </update>
+
+    <update id="changeConsignmentStatus">
+        UPDATE consignment_order SET status = #{to}
+        WHERE id = #{id} AND status = #{from} AND is_deleted = 0
+    </update>
+
+    <update id="setStorageChoice">
+        UPDATE consignment_order SET storage_choice = #{choice}, in_stock_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="resetConsignmentAfterAuthDelete">
+        UPDATE consignment_order SET status = 2, auth_result = NULL, storage_choice = NULL
+        WHERE id = #{consignmentId} AND status IN (3, 4)
+    </update>
+
+    <select id="countFinalAuth" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM authentication
+        WHERE consignment_id = #{consignmentId} AND result IN (1, 2) AND is_deleted = 0
+    </select>
+
+    <!-- ================= 人工客服工单 ================= -->
+    <insert id="insertTicket">
+        INSERT INTO customer_service (user_id, subject, content, status, create_time, is_deleted)
+        VALUES (#{userId}, #{subject}, #{content}, 0, NOW(), 0)
+    </insert>
+
+    <select id="listTickets" resultType="java.util.LinkedHashMap">
+        SELECT id AS id, subject AS subject, content AS content, status AS status,
+               reply AS reply, create_time AS createTime, reply_time AS replyTime
+        FROM customer_service WHERE user_id = #{userId} AND is_deleted = 0
+        ORDER BY create_time DESC, id DESC
+    </select>
+
+    <select id="listAllTickets" resultType="java.util.LinkedHashMap">
+        SELECT cs.id AS id, cs.subject AS subject, cs.content AS content,
+               cs.status AS status, cs.reply AS reply, cs.create_time AS createTime,
+               u.username AS username
+        FROM customer_service cs LEFT JOIN `user` u ON u.id = cs.user_id
+        WHERE cs.is_deleted = 0 ORDER BY cs.create_time DESC, cs.id DESC
+    </select>
+
+    <update id="replyTicket">
+        UPDATE customer_service SET status = 1, reply = #{reply}, reply_time = NOW()
+        WHERE id = #{id} AND status = 0
+    </update>
+
+    <!-- ================= 个人资料 ================= -->
+    <select id="getUserById" resultType="java.util.LinkedHashMap">
+        SELECT id AS id, username AS username, phone AS phone,
+               real_name AS realName, avatar AS avatar, role_id AS roleId
+        FROM `user` WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <update id="updateProfile">
+        UPDATE `user` SET phone = #{phone}, real_name = #{realName}, avatar = #{avatar}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updatePassword">
+        UPDATE `user` SET password = #{password} WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <!-- ================= 商品图集 / 结算单 ================= -->
+    <insert id="insertProductImage">
+        INSERT INTO product_image (product_id, image_url, is_main, sort_no)
+        VALUES (#{productId}, #{imageUrl}, 1, 0)
+    </insert>
+
+    <select id="listSettlements" resultType="java.util.LinkedHashMap">
+        SELECT s.id AS id, s.settlement_no AS settlementNo, s.consignment_id AS consignmentId,
+               s.order_id AS orderId, s.seller_id AS sellerId, s.amount AS amount,
+               s.commission AS commission, s.status AS status, s.settle_time AS settleTime,
+               s.remark AS remark, s.create_time AS createTime,
+               co.item_name AS itemName, co.sale_price AS salePrice, u.username AS sellerName
+        FROM settlement s
+        JOIN consignment_order co ON co.id = s.consignment_id
+        LEFT JOIN `user` u ON u.id = s.seller_id
+        WHERE s.is_deleted = 0
+        <if test="sellerId != null"> AND s.seller_id = #{sellerId} </if>
+        ORDER BY s.create_time DESC, s.id DESC
+    </select>
+
+    <update id="confirmSettlement">
+        UPDATE settlement SET status = 1, settle_time = NOW()
+        WHERE id = #{id} AND status = 0 AND is_deleted = 0
+    </update>
+
+    <select id="productByConsignment" resultType="java.util.LinkedHashMap">
+        SELECT id AS productId, product_no AS productNo, title, price AS listPrice,
+               condition_grade AS conditionGrade, defect_desc AS defectDesc,
+               cover_url AS coverUrl, status AS productStatus
+        FROM product
+        WHERE consignment_id = #{consignmentId} AND is_deleted = 0
+        ORDER BY id DESC LIMIT 1
+    </select>
+
+    <!-- ================= 字典 ================= -->
+    <select id="listBrands" resultType="java.util.LinkedHashMap">
+        SELECT id AS id, brand_name_cn AS name FROM brand WHERE is_deleted = 0 ORDER BY sort_no ASC
+    </select>
+
+    <select id="listCategories" resultType="java.util.LinkedHashMap">
+        SELECT id AS id, category_name AS name FROM category WHERE is_deleted = 0 ORDER BY sort_no ASC
+    </select>
+
+</mapper>

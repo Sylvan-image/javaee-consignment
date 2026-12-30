@@ -81,6 +81,17 @@
     </div>
 
     <div class="field field-span2">
+        <label class="label" for="pickupAddress">上门取件地址（专员上门，卖家无需自行寄件）</label>
+        <input class="input" id="pickupAddress" name="pickupAddress" value="${order.pickupAddress}" placeholder="省市区 + 街道门牌号">
+        <p class="form-hint">代卖家登记时填写；管理员在寄售单列表可直接看到地址与预约时段。</p>
+    </div>
+
+    <div class="field field-span2">
+        <label class="label" for="pickupTime">预约上门时间</label>
+        <input class="input" id="pickupTime" name="pickupTime" value="${order.pickupTime}" placeholder="如 2026-12-20 14:00-16:00">
+    </div>
+
+    <div class="field field-span2">
         <label class="label" for="remark">实物图地址</label>
         <input class="input" id="remark" name="remark" value="${order.remark}" placeholder="https:// 或 /static/img/products/xxx.jpg">
         <p class="form-hint">填写图片链接后，列表与详情会显示缩略图；留空则不展示。</p>

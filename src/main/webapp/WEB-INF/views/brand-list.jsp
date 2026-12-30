@@ -2,7 +2,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <jsp:include page="/WEB-INF/views/common/head.jsp">
-    <jsp:param name="title" value="品牌字典"/>
+    <jsp:param name="title" value="合作品牌商"/>
     <jsp:param name="active" value="brand"/>
     <jsp:param name="action" value="新增品牌"/>
     <jsp:param name="actionHref" value="/brand/add"/>
@@ -12,7 +12,7 @@
     <div class="head-row">
         <div>
             <div class="eyebrow">Maisons</div>
-            <h1>品牌字典</h1>
+            <h1>合作品牌商</h1>
         </div>
         <div class="count">共 ${pageInfo.total} 个品牌 · 第 ${pageInfo.pageNum} / ${pageInfo.pages} 页</div>
     </div>

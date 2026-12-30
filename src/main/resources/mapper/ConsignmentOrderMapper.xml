@@ -14,9 +14,15 @@
         <result column="category_id" property="categoryId"/>
         <result column="category_name" property="categoryName"/>
         <result column="expected_price" property="expectedPrice"/>
+        <result column="appraised_price" property="appraisedPrice"/>
+        <result column="appraisal_status" property="appraisalStatus"/>
+        <result column="appraised_by" property="appraisedBy"/>
         <result column="item_desc" property="itemDesc"/>
         <result column="status" property="status"/>
         <result column="receive_time" property="receiveTime"/>
+        <result column="pickup_address" property="pickupAddress"/>
+        <result column="pickup_time" property="pickupTime"/>
+        <result column="return_tracking_no" property="returnTrackingNo"/>
         <result column="remark" property="remark"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
@@ -24,23 +30,12 @@
     </resultMap>
 
     <sql id="Base_Column_List">
-        co.id,
-        co.order_no,
-        co.seller_id,
-        u.username AS seller_name,
-        co.item_name,
-        co.brand_id,
-        b.brand_name_cn AS brand_name,
-        co.category_id,
-        c.category_name AS category_name,
-        co.expected_price,
-        co.item_desc,
-        co.status,
-        co.receive_time,
-        co.remark,
-        co.create_time,
-        co.update_time,
-        co.is_deleted
+        co.id, co.order_no, co.seller_id, u.username AS seller_name,
+        co.item_name, co.brand_id, b.brand_name_cn AS brand_name,
+        co.category_id, c.category_name AS category_name,
+        co.expected_price, co.appraised_price, co.appraisal_status, co.appraised_by,
+        co.item_desc, co.status, co.receive_time,
+        co.pickup_address, co.pickup_time, co.return_tracking_no, co.remark, co.create_time, co.update_time, co.is_deleted
     </sql>
 
     <sql id="Join_Tables">
@@ -55,9 +50,8 @@
         SELECT <include refid="Base_Column_List"/>
         <include refid="Join_Tables"/>
         WHERE co.is_deleted = 0
-        <if test="status != null">
-            AND co.status = #{status}
-        </if>
+        <if test="status != null"> AND co.status = #{status} </if>
+        <if test="sellerId != null"> AND co.seller_id = #{sellerId} </if>
         <if test="keyword != null and keyword != ''">
             AND u.username LIKE CONCAT('%', #{keyword}, '%')
         </if>
@@ -67,18 +61,17 @@
     <select id="selectById" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>
         <include refid="Join_Tables"/>
-        WHERE co.id = #{id}
-          AND co.is_deleted = 0
+        WHERE co.id = #{id} AND co.is_deleted = 0
     </select>
 
     <insert id="insert" parameterType="com.example.consignment.entity.ConsignmentOrder"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO consignment_order (
             order_no, seller_id, item_name, brand_id, category_id,
-            expected_price, item_desc, status, remark
+            expected_price, item_desc, status, pickup_address, pickup_time, remark
         ) VALUES (
             #{orderNo}, #{sellerId}, #{itemName}, #{brandId}, #{categoryId},
-            #{expectedPrice}, #{itemDesc}, #{status}, #{remark}
+            #{expectedPrice}, #{itemDesc}, #{status}, #{pickupAddress}, #{pickupTime}, #{remark}
         )
     </insert>
 
@@ -89,26 +82,72 @@
             category_id = #{categoryId},
             expected_price = #{expectedPrice},
             item_desc = #{itemDesc},
+            pickup_address = #{pickupAddress},
+            pickup_time = #{pickupTime},
             remark = #{remark}
-        WHERE id = #{id}
-          AND is_deleted = 0
+        WHERE id = #{id} AND is_deleted = 0
     </update>
 
     <update id="updateStatus">
         UPDATE consignment_order
         SET status = #{status}
-        <if test="receiveTime != null">
-            , receive_time = #{receiveTime}
-        </if>
+        <if test="receiveTime != null">, receive_time = #{receiveTime}</if>
         WHERE id = #{id}
+          AND status = #{expectedStatus}
           AND is_deleted = 0
     </update>
 
-    <update id="logicalDelete">
+    <!-- 登记回寄单号即视为退回完成：4 假货-待退回 / 6 已退回自售 均可登记，4 顺带推进到 6 -->
+    <update id="setReturnTracking">
+        UPDATE consignment_order SET return_tracking_no = #{trackingNo}, status = 6
+        WHERE id = #{id} AND status IN (4, 6) AND is_deleted = 0
+    </update>
+
+    <!-- ================= 平台估价：鉴定师给价 → 管理员审核 ================= -->
+    <update id="setAppraisal">
         UPDATE consignment_order
-        SET is_deleted = 1
-        WHERE id = #{id}
-          AND is_deleted = 0
+        SET appraised_price = #{price}, appraisal_status = 0,
+            appraised_by = #{appraiserId}, appraisal_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+          AND (appraisal_status IS NULL OR appraisal_status IN (0, 2))
+          AND EXISTS (SELECT 1 FROM authentication a
+                      WHERE a.consignment_id = consignment_order.id
+                        AND a.result = 1 AND a.is_deleted = 0)
+    </update>
+
+    <update id="adminSetAppraisal">
+        UPDATE consignment_order
+        SET appraised_price = #{price}, appraisal_status = 1,
+            appraised_by = #{appraiserId}, appraisal_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+          AND EXISTS (SELECT 1 FROM authentication a
+                      WHERE a.consignment_id = consignment_order.id
+                        AND a.result = 1 AND a.is_deleted = 0)
+    </update>
+
+    <update id="reviewAppraisal">
+        UPDATE consignment_order SET appraisal_status = #{status}
+        WHERE id = #{id} AND is_deleted = 0
+          AND appraisal_status = 0 AND appraised_price IS NOT NULL
+          AND EXISTS (SELECT 1 FROM authentication a
+                      WHERE a.consignment_id = consignment_order.id
+                        AND a.result = 1 AND a.is_deleted = 0)
+    </update>
+
+    <select id="listAppraisals" resultType="java.util.LinkedHashMap">
+        SELECT co.id AS consignmentId, co.order_no AS orderNo, co.item_name AS itemName,
+               co.expected_price AS expectedPrice, co.appraised_price AS appraisedPrice,
+               co.appraisal_status AS appraisalStatus, co.auth_result AS authResult,
+               u.username AS appraiserName
+        FROM consignment_order co
+        LEFT JOIN `user` u ON u.id = co.appraised_by
+        WHERE co.is_deleted = 0 AND co.appraised_price IS NOT NULL
+          AND co.auth_result = 1
+        ORDER BY co.appraisal_status ASC, co.id DESC
+    </select>
+
+    <update id="logicalDelete">
+        UPDATE consignment_order SET is_deleted = 1 WHERE id = #{id} AND is_deleted = 0
     </update>
 
 </mapper>

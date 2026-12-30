@@ -14,6 +14,7 @@ import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -46,11 +47,13 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Transactional
     public void add(Product product) {
         productMapper.insert(product);
     }
 
     @Override
+    @Transactional
     public void update(Product product) {
         if (productMapper.update(product) == 0) {
             throw new IllegalArgumentException("商品不存在");
@@ -58,6 +61,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Transactional
     public void delete(Long id) {
         if (productMapper.logicalDelete(id) == 0) {
             throw new IllegalArgumentException("商品不存在");
@@ -75,6 +79,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Transactional
     public void saveMainImage(Long productId, String imageUrl) {
         if (productId == null || imageUrl == null || imageUrl.trim().isEmpty()) {
             return;

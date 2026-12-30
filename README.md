@@ -1,179 +1,151 @@
-# 奢侈品寄售鉴定平台（T15）
+# AURUM · 奢侈品寄售鉴定平台（T15）
 
-Java EE 企业级应用开发 期末综合项目 · 第 16 周第二次课前提交
+基于 **Spring 5.3 / Spring MVC / MyBatis 3.5 / JSP / MySQL 8 / Tomcat 9 / JDK 21** 的课程项目。
+`javax.servlet` + Tomcat 9 的版本红线未变，ECharts 与字体资源全部本地化，无外网依赖。
 
-| 项 | 内容 |
-|---|---|
-| 选题 | T15 奢侈品寄售鉴定平台 |
-| 技术栈 | Spring + Spring MVC + MyBatis（SSM，强制） |
-| 项目形式 | 分组项目，2 人 |
-| 提交截止 | 第 16 周第二次课前（按 12 月 24 日推算） |
-| 演示 | 第 16 周第二次课、第 17 周第一次课，8–10 分钟 + 5 分钟答辩 |
-| 满分构成 | 基础功能 50 + 前端 10 + 扩展 40 |
+> 本 README 只描述**实际能跑通的功能**。未实现的能力在文末「已知边界」里明确列出，不写成「完整闭环」。
 
-## 技术栈与版本（硬约束，不得替换）
+---
 
-| 组件 | 版本 | 说明 |
-|---|---|---|
-| JDK | 21（两人机器已统一；IDEA SDK / pom compiler / Tomcat JVM 三处一致） | 编译级别 release 21 |
-| Spring / Spring MVC | 5.3.39 | 只能用 5.x |
-| MyBatis | 3.5.16 + mybatis-spring 2.1.2 | 不用 MyBatis-Plus |
-| Servlet API | 4.0，scope=provided | 必须是 `javax.servlet`，不是 `jakarta` |
-| Tomcat | 9.0.x | 与 Spring 5 + javax 匹配 |
-| 数据库 | MySQL 8.0（本机 8.0.13） | 库名 `consignment`，utf8mb4 |
-| 视图 | JSP + JSTL + 自研 `app.css` 设计系统 | 不引入前端构建工具，字体与样式全部本地 |
-| 构建 | Maven，打 war 包 | 禁止 Spring Boot |
-
-**版本红线**：Spring 5.x → `javax.servlet` → Tomcat 8.5/9；Spring 6.x → `jakarta` → Tomcat 10.1+。两者混用必然启动失败。
-
-## 目录规划
+## 1. 业务主流程（鉴定结论之后仍有分支）
 
 ```
-JavaEE_Work/
-├── pom.xml
-├── db.sql                     # 建库建表 + 初始化数据（空库执行 0 报错）
-├── README.md                  # 本文件
-├── check-env.ps1              # 环境体检脚本（PS 5.1，UTF8 BOM）
-├── env-baseline.txt           # 环境基线输出，写 README「环境版本」时直接抄
-├── 1.png                      # 时间轴表格
-├── JavaEE课程项目_实施计划与交付手册.pdf      # 完整版手册（11 页，含评分要求与环境细节）
-├── JavaEE课程项目_执行手册_精简版.pdf          # 精简版（6 页，只留步骤、时间轴、交付标准）
-├── plan2.html                 # 精简版手册的可编辑源文件
-├── docs/
-│   ├── 协作清单.md            # 分工、材料对齐、每日同步模板
-│   ├── 项目文档.md            # 需求说明、表结构说明、功能与页面清单、分工
-│   ├── 演示脚本.md            # 8–10 分钟演示流程与状态覆盖
-│   ├── 数据库设计说明.md      # 12 张表字段、关系、状态枚举、校验结论
-│   ├── 队友接入清单.md        # 队友从零接入的步骤
-│   ├── 阶段1-队友交付说明.txt # B 侧建库交付的说明原文
-│   ├── 阶段2-品牌列表页.png   # 骨架自检页截图
-│   └── 阶段2-品牌列表页-离线样式.png
-├── src/main/java/com/example/consignment/
-│   ├── controller/  service/  mapper/  entity/
-│   ├── interceptor/          # LoginInterceptor 登录校验、RoleInterceptor 角色权限
-│   └── common/               # Result 统一返回、GlobalExceptionHandler 全局异常
-├── src/main/resources/
-│   ├── applicationContext.xml  spring-mvc.xml  mybatis-config.xml  logback.xml
-│   ├── jdbc.properties（本地，未入库）  jdbc.properties.example
-│   └── mapper/*.xml
-└── src/main/webapp/
-    ├── WEB-INF/web.xml  WEB-INF/views/     # 含 common/head.jsp 公共头、403.jsp、statistics.jsp
-    ├── static/css/app.css                  # 设计系统：配色、排版、按钮、表格、卡片墙
-    ├── static/img/products/                # 13 张商品封面（700×875，白底）
-    ├── static/img/auth.jpg                 # 登录页侧图
-    └── static/vendor/echarts/              # ECharts 5.5.1 本地文件，统计页用
+卖家提交寄售单（上门取件地址 + 预约时间，专员上门，卖家不填单号）
+  → 管理员签收送鉴 → 鉴定师出具结论并给出平台估价（管理员审核通过后卖家可见）
+    ├─ 假货 → 仅产生一次性鉴定费 ¥199 → 管理员登记回寄单号 → 状态 4 → 6「已退回自售」，卖家可见回寄单号
+    └─ 真品 → 卖家二选一
+         ├─ 同意上架（3 → 5 存档在仓待售）→ 开始按月计仓储滞留费 + 养护费
+         │    → 管理员在该单「鉴定工作台」一键上架（必选封面图 + 挂牌价；成色/瑕疵从鉴定结论带入）→ 商城可见孤品
+         │    → 买家加购 / 支付 → 管理员发货写单号 → 买家本人确认收货
+         │    → 已售出（7）+ 结算单（10% 佣金 / 90% 实收）→ 管理员确认结算
+         └─ 退回自售（3 → 6）→ 仅承担鉴定费 ¥199，不生成商品、不产生仓储/养护费，流程结束
 ```
 
-## 分工
+`consignment_order.status` 状态机（`ConsignmentOrderServiceImpl`）：
 
-按业务域纵向切分，每人独立走通「表 → Mapper → Service → Controller → JSP」五环。
-
-| | 成员 A（Sylvan-image） | 成员 B |
+| 值 | 含义 | 可流转到 |
 |---|---|---|
-| 业务域 | 账号与商品目录 | 寄售流转与交易 |
-| 数据表 | 验证全部 12 张表（在本机 8.0.13 上执行 `db.sql` 并核对行数） | 建全部 12 张表（清单见 `docs/协作清单.md` 第六节） |
-| 基础功能 | B1 注册登录、B2 拦截器、B3/B4/B5（商品列表） | B3/B4/B5（寄售单、鉴定工单、订单） |
-| 扩展功能 | E1 权限控制、E2 图片上传 | E7 状态流转、E4 统计图表 |
-| 页面 | 首页、商品列表、商品详情 | 寄售多步表单、我的寄售时间线、后台鉴定工单 |
-| 文档 | 表结构说明、需求说明 1–2 章 | 功能与页面清单、需求说明 3–4 章 |
+| 0 | 待寄出 | 1、8 |
+| 1 | 已签收 | 2、8 |
+| 2 | 鉴定中 | 3、4（**只能由鉴定工单触发**） |
+| 3 | 真品·待选择 | 5、6 |
+| 4 | 假货·待退回 | 6 |
+| 5 | 存档在仓待售 | 7、6 |
+| 6 | 已退回自售 | — |
+| 7 | 已售出 | — |
+| 8 | 已取消 | — |
 
-**共享文件唯一所有者**：`pom.xml`、`web.xml`、Spring 配置 → A；`app.css`、公共 JSP 片段 → B。改动前先在群里说。
+后台手动操作只允许 `1 / 2 / 6 / 8`；把单子直接点成「通过」的口子已封死。
 
-## 功能完成清单
+### 费用规则（`fee_rule` 表，可在数据库调整）
 
-基础功能 B1–B8（共 50 分）与扩展 E1/E2/E7/E4（共 40 分）均已实现，五环齐全（表 + Mapper + Service + Controller + JSP）。
+| 费用 | 金额 | 触发时机 |
+|---|---|---|
+| 鉴定费 | ¥199 / 件（一次性） | 出具鉴定结论时，真假均收 |
+| 仓储滞留费 | ¥80 / 月 | 真品存档在仓期间，按月出账 |
+| 养护费 | ¥50 / 月 | 真品存档在仓期间，按月出账 |
 
-| 编号 | 功能 | 落点 | 页面/接口 |
-|---|---|---|---|
-| B1 | 注册登录（MD5 加盐） | `UserController` `/login` `/register`，`UserServiceImpl` 用 `MD5(CONCAT(salt,password))` | `user/login.jsp`、`user/register.jsp` |
-| B2 | 登录拦截 | `LoginInterceptor`，排除 `/login` `/register` `/static/**` | 未登录访问任何列表 302 回登录页 |
-| B3 | 列表 | brand / product / consignment_order / authentication 四个列表 | `/brand/list` `/product/list` `/consignment/list` `/authentication/list` |
-| B4 | 分页 | PageHelper 5.3.3，`pageNum`/`pageSize` 透传 | 各列表页底部分页条 |
-| B5 | 条件查询 | `ProductQuery` / `ConsignmentQuery` 动态 `<if>`；商品按品牌、品类、关键字、价格区间、状态组合 | `/product/list?brandId=1&status=1...` 翻页保持条件 |
-| B6 | 新增 | 品牌、商品、寄售单、鉴定工单四个新增表单 | `/xxx/add` |
-| B7 | 修改 | 同上四类编辑，回显后保存 | `/xxx/edit/{id}` |
-| B8 | 逻辑删除 | 全部 `UPDATE ... SET is_deleted = 1`，列表过滤 `is_deleted = 0` | 列表行「删除」按钮 |
-| E1 | 角色权限控制 | `RoleInterceptor`：管理员可写品牌/商品、查看统计；鉴定师可看鉴定工单；普通用户可提交寄售单；越权返回 403 | `403.jsp` |
-| E2 | 图片上传 | `POST /product/upload`、商品表单 `enctype=multipart/form-data`，落盘到 `upload/`，写入 `product_image` 表 | `product-form.jsp` 上传 + 预览，列表缩略图 |
-| E7 | 寄售单状态流转 | `ConsignmentOrderService.changeStatus` 状态机：0 待收件 → 1 已收件 → 2 鉴定中 → 3 已通过 / 4 已退回，非法跳转拒绝 | `/consignment/status/{id}`，列表状态按钮 |
-| E4 | 统计图表 | `StatisticsMapper` 四个 GROUP BY 聚合，前端 ECharts 渲染 | `/statistics/index`、`/statistics/api/overview` |
+月度出账由管理员在「费用账单」页点击执行（模拟定时器），同一单同一账期不会重复生成。
+商品成交后按 **10% 佣金** 生成 `settlement`，佣金金额写入 `commission` 字段；管理员在「结算单」页确认结算（status 0 → 1 + settle_time），卖家在「我的寄售」可看到成交价 / 佣金 / 实收 / 结算状态。
+平台估价采用两级：`consignment_order.appraised_price` 由鉴定师给出（`appraisal_status=0 待审核`），管理员审核通过（=1）后卖家才可见，驳回（=2）可重新给价。
+管理员也可在鉴定工作台按鉴定中心回传结果**直接设定/修改平台估价**，保存即通过审核（`appraisal_status=1`），不必等鉴定师先给价；鉴定师取该工单上已指定的人，不再单独选，避免两套鉴定师字段不一致。
+**工作台结论铁律**：结论下拉默认「请选择鉴定结论」，必须明确选真品/假货才会推进寄售单状态并生成鉴定费账单；新建工单选「待复核」会被拒绝并给出提示（原有待复核工单可复核改为最终结论）。卖家「我的寄售」对鉴定中的单显示进度提示（已送鉴 / 待复核意见）与下一步指引，不会只有光秃秃的「鉴定中」。
+**工作台阶段化铁律**：必须已出具最终鉴定结论才能给价/定价，且**只有真品**才有估价意义（`setAppraisal` / `adminSetAppraisal` / `reviewAppraisal` 的 SQL 带 `a.result = 1` 约束，`listAppraisals` 只列真品）；只有真品 + 状态 5 存档在仓 + 尚未生成商品时才出现上架面板，已上架的单只显示「已上架至商品库」，杜绝幽灵上架按钮。
+**假货分支铁律**：判为假货后工作台进度条改为「① 出具结论 → ② 登记回寄单号 → 完成」，不再出现估价与上架阶段；直接在工作台填回寄单号即完成 4→6 退回，页面同时列出 ¥199 鉴定费账单与「待卖家支付」状态。卖家页对假货单不显示平台估价行，只显示「假货：仅鉴定费 ¥199」。
 
-演示账号（密码统一 `123456`，`db.sql` 中以 `MD5(CONCAT(salt,'123456'))` 存储）：
+### 交互一致性
+
+后台写操作提交后不再无条件跳回列表首页：页脚脚本给每个 POST 表单自动注入 `returnUrl`（当前页面的站内地址，含筛选与分页参数），
+`RedirectSupport` 做白名单校验后再拼 `redirect:`，并用 `sessionStorage` 记住/恢复滚动位置，操作完仍在原来的筛选结果与位置。
+
+---
+
+## 2. 角色与页面分流
+
+登录后按 `role_id` 跳转到不同首页，导航菜单也完全不同：
+
+| 角色 | 登录后首页 | 可见页面 |
+|---|---|---|
+| 普通用户（3） | `/front/mall` | 商品浏览、商品详情、购物车、我的寄售、订单（含本人确认收货）、费用账单、人工客服、个人主页 |
+| 鉴定师（2） | `/statistics/index` | 后台：经营统计、寄售单、鉴定工作台（出具结论 + 给出平台估价）、客服工单、品牌字典 |
+| 管理员（1） | `/statistics/index` | 经营统计 → 寄售单 → 鉴定工作台 → 订单管理 → 用户管理 → 结算单 → 费用账单 → 客服工单 → 品牌字典；发货、确认结算、拉黑/恢复、**重置密码**、审核估价、**管理员定价**、一键上架 |
+| 单入口 | `/authentication/workbench/{consignmentId}` | 寄售单列表「鉴定工作台」、工单列表「工作台」、旧 `/authentication/add`、`/authentication/edit/{id}` 全部收敛到这一个页面；按状态只显示当前阶段动作 |
+
+`RoleInterceptor` 对**所有** `/brand`、`/product`、`/consignment` 路径（含 GET 表单页）限制为管理员/鉴定师；
+卖家专属动作 `/front/consignments`、`/front/consignment/add`、`/front/choose/**`、`/front/bill/pay/**` 限制为普通用户（3），
+管理员/鉴定师访问会 403；`/front/bills` 等其他前台路径仍对全部角色开放，便于管理员查看全局费用账单与月度出账，
+但账单页对管理员只显示「待卖家支付」而不给支付按钮，`FrontController` 另有角色兜底校验。
+「我的寄售」「账单支付」「存档选择」都在 Service 层校验归属（owner），卖家看不到也改不了别人的单子。
+
+---
+
+## 3. 功能清单
+
+- **用户端**：在售商品卡片流（真实站内图片）、品牌/品类筛选、加入购物车、结算下单、模拟支付、订单明细、**本人确认收货**、提交寄售单、真品上架/退回二选一、平台估价查看、结算明细查看、费用账单支付、客服工单、个人资料与密码修改。
+- **后台**：品牌/商品 CRUD、寄售单管理与状态流转（签收、送鉴定、撤仓、确认退回、登记回寄）、**鉴定工作台**（一个寄售单一个页面，阶段化推进「出具结论 → 平台估价 → 选图上架」；统一展示期望价、平台估价、成色、瑕疵、鉴定师与关联商品；鉴定师给价 / 管理员审核 / 管理员直接定价；成色与瑕疵只录一次、上架自动带入）、统计看板、订单发货、用户拉黑/恢复、**重置密码为 123456**、结算单确认、费用账单总览与月度出账、客服工单回复。
+- **交互**：筛选/分页/滚动位置在操作后保持（白名单回跳 + `returnUrl` 自动注入 + 滚动恢复）。
+- **交易链**：购物车 → `orders` → `order_item` → `payment` → 商品置已售出 → 关闭在仓记录 → `settlement`（含佣金）。这些表现在有完整的 Controller / Service / Mapper / 页面，不再是纯种子数据。
+- **一致性**：关键写操作加 `@Transactional`；状态更新改为 `WHERE status = 旧状态` 的乐观更新；鉴定结论校验「单据处于鉴定中 + 鉴定人确为鉴定师 + 未重复出结论」；删除结论会回滚单据状态并作废账单。
+- **上传**：扩展名 + Content-Type + **文件头魔数**三重校验，落盘失败或落库失败都会清理已写文件。
+
+---
+
+## 4. 部署与启动
+
+### 环境
+- JDK 21（本环境 `java version 21.0.4`）
+- MySQL 8.0（本环境 8.0.13），库名 `consignment`
+- Tomcat 9（`javax.servlet`，不要用 Tomcat 10）
+- 构建：IDEA 内置 Maven / Tomcat（Maven 自动拉取依赖）
+
+### 步骤
+1. 初始化数据库（脚本可重复执行，会重建 18 张表并重灌演示数据）：
+   ```bash
+   mysql -uroot -p < db.sql
+   ```
+2. 确认 `src/main/resources/jdbc.properties` 与本机 MySQL 账号一致。**演示环境默认 `root / 123456`，生产环境必须修改。**
+3. 用 IDEA 内置 Maven 执行 `package` 生成 `consignment.war`，或在 IDEA 中配置 Tomcat 9、以 `war exploded` 方式部署。
+4. 部署到 Tomcat 9，context path 为 `/consignment`，启动后访问：
+   ```
+   http://127.0.0.1:8080/consignment/login
+   ```
+5. 或在 IDEA 中新建「Tomcat 服务器 → 本地」运行配置：Application server 选 Tomcat 9，部署工件 `consignment:war exploded`，Application context 填 `/consignment`，启动即可。
+
+### 演示账号（密码统一 `123456`）
 
 | 账号 | 角色 | 用途 |
 |---|---|---|
-| admin | 管理员（role_id=1） | 品牌/商品维护、查看统计、全部数据 |
-| auth01 | 鉴定师（role_id=2） | 鉴定工单录入与结论 |
-| seller01 / seller02 | 普通用户（role_id=3） | 提交寄售单、查看自己的寄售状态 |
-| buyer01 / buyer02 | 普通用户（role_id=3） | 浏览商品 |
+| `admin` | 管理员 | 后台全流程、月度出账、工单回复 |
+| `auth01` / `auth02` / `auth03` | 鉴定师 | 送鉴定、出具鉴定结论、给出平台估价（管理员可指定其一） |
+| `seller01` ~ `seller04` | 普通用户 | 提交寄售单、真品二选一、支付账单 |
+| `buyer01` / `buyer02` | 普通用户 | 浏览商品、购物车、下单支付、客服 |
 
-## 协作流程
+密码存储为 `MD5(salt + 明文)`，每个账号 16 位独立盐。
 
-### 分支
+### 数据量（与 `db.sql` 末尾自检一致）
 
-- `main`：唯一可运行主线，任何时刻 clone 下来都能启动
-- `feat-a-xxx` / `feat-b-xxx`：各自功能分支，一天内合回，不留过夜长分支
+18 张表：`user 11`、`brand 8`、`category 6`、`fee_rule 3`、`consignment_order 29`（36 为待上架演示单）、
+`authentication 18`、`product 25`、`product_image 27`、`fee_bill 17`、`storage_record 2`、
+`cart 2`、`customer_service 2`、`orders 8`、`order_item 10`、`order_fee 0`、`payment 7`、`settlement 5`、`role 3`。
 
-### 每日节奏
+---
 
-| 时间 | 动作 |
-|---|---|
-| 开工前 | `git checkout main && git pull`，看一眼今天的任务 |
-| 收工前 | 当天代码提交并 push；在群里发一行进度：做了什么、卡在哪 |
-| 每周一次 | 干净环境复现：重新 clone 一份，按 README 步骤部署，确认能跑 |
+## 5. 人工质检建议路径
 
-### 提交信息
+1. 用 `buyer01` 登录 → 应只看到用户端菜单；直接访问 `/consignment/brand/list` 应返回 **403**。
+2. 用 `seller01` 登录 → 「我的寄售」只显示自己的单，看不到别人的；页面没有「通过」按钮。
+3. 用 `admin` 登录 → 寄售单列表把一张「鉴定中」的单在「鉴定工作台」判为**假货** → 该单变成「假货·待退回」，只生成 ¥199 鉴定费账单，**不生成商品**。
+4. 判为**真品** → 单子变成「真品·待选择」；以对应卖家登录点「存档在仓」→ 状态 5 并生成在仓记录、当月仓储费与养护费账单；管理员在该单鉴定工作台选封面图 + 挂牌价上架后才生成商品（成色/瑕疵自动带入）。
+5. 管理员在「费用账单」点「执行月度出账」→ 新账期账单出现，重复点不会重复生成。
+6. `buyer01` 把在仓商品加入购物车 → 结算 → 模拟支付 → 商品变「已售出」，寄售单变「已售出」，生成含 10% 佣金的结算单。
+7. 按本 README 第 4 节从零初始化数据库并启动一次，确认 clone 后能跑。
 
-```
-feat(B1): 完成注册登录与 MD5 加盐
-fix(B4): 修正分页参数丢失页码
-docs: 补充分工表
-chore: 更新依赖版本
-```
+---
 
-### 禁止提交
+## 6. 已知边界（如实标注）
 
-`target/`、`.idea/`、`*.iml`、真实数据库密码、任何下载缓存。已在 `.gitignore` 中排除。
-
-## 里程碑
-
-| 阶段 | 日期 | 产出 |
-|---|---|---|
-| 0 准备与定题 | 11/28–12/1 | 仓库、环境基线、分工表、材料入库 |
-| 1 数据库设计 | 12/2–12/4 | 12 张表、`db.sql`、表结构说明 |
-| 2 SSM 骨架 | 12/5–12/8 | 构建通过、启动无错、查库接口通 |
-| 3 基础功能 B1–B8 | 12/9–12/15 | 五环齐全，每个功能页面可操作 |
-| 4 扩展功能 | 12/16–12/19 | E1、E2、E7、E4 |
-| 5 联调与文档 | 12/20–12/22 | README、项目文档、演示数据 |
-| 6 预演与打包 | 12/23–12/24 | 预演、答辩稿、提交压缩包 |
-
-当前进度：阶段 0–5 已完成（12 张表、SSM 骨架、B1–B8、E1/E2/E7/E4、三份交付文档），下一步是阶段 6 预演计时与最终打包。
-
-## 环境要求
-
-| 工具 | 要求 |
-|---|---|
-| IntelliJ IDEA | 2026.2 及以上（Maven、Tomcat 使用内置） |
-| JDK | 17 或 21，`JAVA_HOME` 必须指向有效目录 |
-| MySQL | 8.0+，服务运行中，3306 可连 |
-| Git | 2.x |
-
-本机环境基线见 [env-baseline.txt](env-baseline.txt)，由 [check-env.ps1](check-env.ps1) 生成。
-
-## 部署步骤
-
-前置：JDK 21、MySQL 8.0 服务运行、Tomcat 9（IDEA 内置或独立安装均可）。
-
-1. 建库：`CREATE DATABASE consignment DEFAULT CHARSET utf8mb4;`
-2. 导入 `db.sql`（空库执行应 0 报错，脚本自带建库建表与 129 条初始化数据）
-3. 复制 `src/main/resources/jdbc.properties.example` 为 `jdbc.properties`，填自己的数据库账号密码（该文件不入库）
-4. IDEA 打开本目录（识别为 Maven 工程）→ Project SDK 选 JDK 21 → Maven 面板执行 `clean package`
-5. Run/Debug Configurations 新增 Tomcat Server 9 → Deployment 添加 `consignment:war exploded`，Application context 填 `/consignment`
-6. 启动后访问：
-   - 品牌列表页 `http://localhost:8080/consignment/brand/list`
-   - JSON 自检 `http://localhost:8080/consignment/brand/api/list`
-   - 统计页（管理员）`http://localhost:8080/consignment/statistics/index`
-7. 页面四关自检：列表有数据 → `/brand/api/1` 返回单条 → `/brand/api/999` 返回「品牌不存在」→ 断开网络刷新页面，样式与字体不变（`app.css` 与 ECharts 均为本地文件）
-8. 图片上传：上传文件保存在部署目录的 `upload/` 下（war 解包目录内），首次上传会自动建目录；重新部署 war 时该目录会随解包目录重建，演示数据不依赖上传文件
-
-测试账号：`admin` / `auth01` / `seller01` / `seller02` / `buyer01` / `buyer02`，密码统一 `123456`；角色差异见「功能完成清单」。
+- 支付为**模拟支付**，不接真实支付网关；月度账单由管理员手动触发，未引入定时任务框架。
+- 「人工客服」是站内工单，不接外部 IM。
+- `src/test` 目前没有自动化用例（pom 里保留了 junit / spring-test 依赖）；验收以第 5 节的人工路径为准。
+- 交付包只含源码 `src/`、`pom.xml`、`db.sql`、`README.md` 与 `docs/` 项目文档；`.dsh/`、`.git/`、`target/`、IDE 配置等本地开发文件不在包内。
+- 商品图片均为 `static/img/products/` 下的演示素材；其中 `site-*.jpg` 取自品牌官网商品卡图作演示用，非本平台实物实拍，二手孤品的成色与瑕疵以页面文字字段为准。

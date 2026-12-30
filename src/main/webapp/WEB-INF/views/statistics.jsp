@@ -131,7 +131,7 @@
         .then(function (resp) { return resp.json(); })
         .then(function (body) {
             var data = body.data || {};
-            charts.push(barChart('brandChart', labelRows(data.productByBrand), INK));
+            charts.push(barChart('brandChart', labelRows(data.productByBrand), '#7B2D35'));
             charts.push(pieChart('consignmentChart', labelRows(data.consignmentByStatus, CONSIGNMENT_STATUS), [INK, '#5c6b73', GOLD, OK, ACCENT]));
             charts.push(lineChart('paymentChart', labelRows(data.paymentByMonth)));
             charts.push(pieChart('authChart', labelRows(data.authByResult, AUTH_RESULT), [GOLD, OK, ACCENT]));

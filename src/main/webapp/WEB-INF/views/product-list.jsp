@@ -99,6 +99,12 @@
                                 <span class="brand">${product.brandName} · ${product.categoryName}</span>
                                 <a class="title" href="${ctx}/product/edit/${product.id}">${product.title}</a>
                                 <span class="price">¥ ${product.price}</span>
+                                <div class="dim" style="margin-top:4px;font-size:12px">
+                                    成色：<c:out value="${empty product.conditionGrade ? '未登记' : product.conditionGrade}"/>
+                                    <c:if test="${not empty product.defectDesc}">
+                                        · 瑕疵：<c:out value="${fn:substring(product.defectDesc, 0, 28)}"/>
+                                    </c:if>
+                                </div>
                                 <div class="foot">
                                     <c:choose>
                                         <c:when test="${product.status == 1}"><span class="pill pill-ok">已上架</span></c:when>

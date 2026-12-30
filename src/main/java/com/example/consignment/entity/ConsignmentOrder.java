@@ -17,9 +17,15 @@ public class ConsignmentOrder {
     private Long categoryId;
     private String categoryName;
     private BigDecimal expectedPrice;
+    private BigDecimal appraisedPrice;
+    private Integer appraisalStatus;
+    private Long appraisedBy;
     private String itemDesc;
     private Integer status;
     private LocalDateTime receiveTime;
+    private String pickupAddress;
+    private String pickupTime;
+    private String returnTrackingNo;
     private String remark;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
@@ -105,6 +111,30 @@ public class ConsignmentOrder {
         this.expectedPrice = expectedPrice;
     }
 
+    public BigDecimal getAppraisedPrice() {
+        return appraisedPrice;
+    }
+
+    public void setAppraisedPrice(BigDecimal appraisedPrice) {
+        this.appraisedPrice = appraisedPrice;
+    }
+
+    public Integer getAppraisalStatus() {
+        return appraisalStatus;
+    }
+
+    public void setAppraisalStatus(Integer appraisalStatus) {
+        this.appraisalStatus = appraisalStatus;
+    }
+
+    public Long getAppraisedBy() {
+        return appraisedBy;
+    }
+
+    public void setAppraisedBy(Long appraisedBy) {
+        this.appraisedBy = appraisedBy;
+    }
+
     public String getItemDesc() {
         return itemDesc;
     }
@@ -127,6 +157,30 @@ public class ConsignmentOrder {
 
     public void setReceiveTime(LocalDateTime receiveTime) {
         this.receiveTime = receiveTime;
+    }
+
+    public String getPickupAddress() {
+        return pickupAddress;
+    }
+
+    public void setPickupAddress(String pickupAddress) {
+        this.pickupAddress = pickupAddress;
+    }
+
+    public String getPickupTime() {
+        return pickupTime;
+    }
+
+    public void setPickupTime(String pickupTime) {
+        this.pickupTime = pickupTime;
+    }
+
+    public String getReturnTrackingNo() {
+        return returnTrackingNo;
+    }
+
+    public void setReturnTrackingNo(String returnTrackingNo) {
+        this.returnTrackingNo = returnTrackingNo;
     }
 
     public String getRemark() {

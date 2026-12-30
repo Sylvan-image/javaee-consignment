@@ -16,6 +16,8 @@ public class Authentication {
     private LocalDateTime authTime;
     private String evidenceUrl;
     private String remark;
+    private String conditionGrade;
+    private String defectDesc;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
     private Integer isDeleted;
@@ -98,6 +100,22 @@ public class Authentication {
 
     public void setRemark(String remark) {
         this.remark = remark;
+    }
+
+    public String getConditionGrade() {
+        return conditionGrade;
+    }
+
+    public void setConditionGrade(String conditionGrade) {
+        this.conditionGrade = conditionGrade;
+    }
+
+    public String getDefectDesc() {
+        return defectDesc;
+    }
+
+    public void setDefectDesc(String defectDesc) {
+        this.defectDesc = defectDesc;
     }
 
     public LocalDateTime getCreateTime() {

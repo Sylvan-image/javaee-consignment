@@ -18,6 +18,8 @@ public class Product {
     private Integer stock;
     private String coverUrl;
     private String description;
+    private String conditionGrade;
+    private String defectDesc;
     private Integer status;
 
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
@@ -115,6 +117,22 @@ public class Product {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getConditionGrade() {
+        return conditionGrade;
+    }
+
+    public void setConditionGrade(String conditionGrade) {
+        this.conditionGrade = conditionGrade;
+    }
+
+    public String getDefectDesc() {
+        return defectDesc;
+    }
+
+    public void setDefectDesc(String defectDesc) {
+        this.defectDesc = defectDesc;
     }
 
     public Integer getStatus() {

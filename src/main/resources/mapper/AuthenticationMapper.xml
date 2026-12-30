@@ -14,6 +14,8 @@
         <result column="auth_time" property="authTime"/>
         <result column="evidence_url" property="evidenceUrl"/>
         <result column="remark" property="remark"/>
+        <result column="condition_grade" property="conditionGrade"/>
+        <result column="defect_desc" property="defectDesc"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
         <result column="is_deleted" property="isDeleted"/>
@@ -30,6 +32,8 @@
         a.auth_time,
         a.evidence_url,
         a.remark,
+        a.condition_grade,
+        a.defect_desc,
         a.create_time,
         a.update_time,
         a.is_deleted
@@ -55,12 +59,23 @@
           AND a.is_deleted = 0
     </select>
 
+    <select id="selectByConsignmentId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        <include refid="Join_Tables"/>
+        WHERE a.consignment_id = #{consignmentId}
+          AND a.is_deleted = 0
+        ORDER BY a.id DESC
+        LIMIT 1
+    </select>
+
     <insert id="insert" parameterType="com.example.consignment.entity.Authentication"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO authentication (
-            consignment_id, authenticator_id, result, auth_time, evidence_url, remark
+            consignment_id, authenticator_id, result, auth_time, evidence_url, remark,
+            condition_grade, defect_desc
         ) VALUES (
-            #{consignmentId}, #{authenticatorId}, #{result}, #{authTime}, #{evidenceUrl}, #{remark}
+            #{consignmentId}, #{authenticatorId}, #{result}, #{authTime}, #{evidenceUrl}, #{remark},
+            #{conditionGrade}, #{defectDesc}
         )
     </insert>
 
@@ -71,7 +86,9 @@
             result = #{result},
             auth_time = #{authTime},
             evidence_url = #{evidenceUrl},
-            remark = #{remark}
+            remark = #{remark},
+            condition_grade = #{conditionGrade},
+            defect_desc = #{defectDesc}
         WHERE id = #{id}
           AND is_deleted = 0
     </update>

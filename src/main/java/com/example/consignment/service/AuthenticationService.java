@@ -13,6 +13,9 @@ public interface AuthenticationService {
 
     Authentication getById(Long id);
 
+    /** 工作台唯一入口：按寄售单取鉴定记录，没有则返回只带 consignmentId 的空记录。 */
+    Authentication getOrInitByConsignmentId(Long consignmentId);
+
     void add(Authentication authentication);
 
     void update(Authentication authentication);

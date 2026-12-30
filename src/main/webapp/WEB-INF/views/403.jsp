@@ -18,7 +18,7 @@
 
 <div class="panel">
     <p class="dim">
-        当前登录用户：<strong class="strong">${sessionScope.sessionUser.username}</strong>
+        当前登录用户：<strong class="strong"><c:out value="${sessionScope.sessionUser.username}"/></strong>
         <c:choose>
             <c:when test="${sessionScope.sessionUser.roleId == 1}">（管理员）</c:when>
             <c:when test="${sessionScope.sessionUser.roleId == 2}">（鉴定师）</c:when>
@@ -26,7 +26,14 @@
         </c:choose>
     </p>
     <div class="form-actions">
-        <a class="btn" href="${ctx}/product/list">返回商品列表</a>
+        <c:choose>
+            <c:when test="${sessionScope.sessionUser.roleId == 3}">
+                <a class="btn" href="${ctx}/front/mall">返回用户端首页</a>
+            </c:when>
+            <c:otherwise>
+                <a class="btn" href="${ctx}/brand/list">返回后台首页</a>
+            </c:otherwise>
+        </c:choose>
         <a class="btn btn-outline" href="${ctx}/logout">切换账号</a>
     </div>
 </div>

@@ -1,5 +1,7 @@
 package com.example.consignment.controller;
 
+import com.example.consignment.common.RedirectSupport;
+
 import com.example.consignment.common.Result;
 import com.example.consignment.entity.Brand;
 import com.example.consignment.service.BrandService;
@@ -46,7 +48,7 @@ public class BrandController {
     @PostMapping("/add")
     public String add(@ModelAttribute Brand brand) {
         brandService.add(brand);
-        return "redirect:/brand/list";
+        return RedirectSupport.back("/brand/list");
     }
 
     @GetMapping("/edit/{id}")
@@ -63,13 +65,13 @@ public class BrandController {
     public String edit(@PathVariable("id") Long id, @ModelAttribute Brand brand) {
         brand.setId(id);
         brandService.update(brand);
-        return "redirect:/brand/list";
+        return RedirectSupport.back("/brand/list");
     }
 
     @PostMapping("/delete/{id}")
     public String delete(@PathVariable("id") Long id) {
         brandService.delete(id);
-        return "redirect:/brand/list";
+        return RedirectSupport.back("/brand/list");
     }
 
     @GetMapping("/api/list")

@@ -26,18 +26,18 @@
 
     <select id="selectByUsername" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>
-        FROM `user`
-        WHERE username = #{username}
-          AND is_deleted = 0
+        FROM `user` WHERE username = #{username} AND is_deleted = 0
     </select>
 
     <select id="selectByRoleId" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>
-        FROM `user`
-        WHERE role_id = #{roleId}
-          AND status = 1
-          AND is_deleted = 0
+        FROM `user` WHERE role_id = #{roleId} AND status = 1 AND is_deleted = 0
         ORDER BY id ASC
+    </select>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `user` WHERE id = #{id} AND is_deleted = 0
     </select>
 
     <insert id="insert" parameterType="com.example.consignment.entity.User"
@@ -45,5 +45,19 @@
         INSERT INTO `user` (username, password, salt, phone, real_name, avatar, role_id, status)
         VALUES (#{username}, #{password}, #{salt}, #{phone}, #{realName}, #{avatar}, #{roleId}, #{status})
     </insert>
+
+    <update id="updateProfile">
+        UPDATE `user` SET phone = #{phone}, real_name = #{realName}, avatar = #{avatar}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updatePassword">
+        UPDATE `user` SET password = #{password} WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE `user` SET status = #{status}
+        WHERE id = #{id} AND role_id = 3 AND is_deleted = 0
+    </update>
 
 </mapper>

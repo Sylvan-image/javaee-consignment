@@ -28,7 +28,6 @@
         </mvc:message-converters>
     </mvc:annotation-driven>
 
-
     <mvc:resources mapping="/static/**" location="/static/"/>
     <mvc:resources mapping="/upload/**" location="/upload/"/>
 
@@ -54,7 +53,7 @@
         </mvc:interceptor>
     </mvc:interceptors>
 
-    <mvc:view-controller path="/" view-name="redirect:/brand/list"/>
+    <!-- 根路径由 UserController#home 按角色重定向，不再固定跳后台 -->
 
     <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
         <property name="prefix" value="/WEB-INF/views/"/>

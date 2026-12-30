@@ -1,5 +1,7 @@
 package com.example.consignment.controller;
 
+import com.example.consignment.common.RedirectSupport;
+
 import com.example.consignment.common.Result;
 import com.example.consignment.entity.Product;
 import com.example.consignment.entity.ProductImage;
@@ -64,14 +66,19 @@ public class ProductController {
                       @RequestParam(value = "image", required = false) MultipartFile image,
                       HttpServletRequest request) {
         String stored = storeImage(image, request);
-        if (stored != null) {
-            product.setCoverUrl(stored);
+        try {
+            if (stored != null) {
+                product.setCoverUrl(stored);
+            }
+            productService.add(product);
+            if (stored != null) {
+                productService.saveMainImage(product.getId(), stored);
+            }
+        } catch (RuntimeException e) {
+            deleteStored(request, stored); // 落库失败时清掉已落盘文件
+            throw e;
         }
-        productService.add(product);
-        if (stored != null) {
-            productService.saveMainImage(product.getId(), stored);
-        }
-        return "redirect:/product/list";
+        return RedirectSupport.back("/product/list");
     }
 
     @GetMapping("/edit/{id}")
@@ -93,14 +100,19 @@ public class ProductController {
                        HttpServletRequest request) {
         product.setId(id);
         String stored = storeImage(image, request);
-        if (stored != null) {
-            product.setCoverUrl(stored);
+        try {
+            if (stored != null) {
+                product.setCoverUrl(stored);
+            }
+            productService.update(product);
+            if (stored != null) {
+                productService.saveMainImage(id, stored);
+            }
+        } catch (RuntimeException e) {
+            deleteStored(request, stored);
+            throw e;
         }
-        productService.update(product);
-        if (stored != null) {
-            productService.saveMainImage(id, stored);
-        }
-        return "redirect:/product/list";
+        return RedirectSupport.back("/product/list");
     }
 
     @GetMapping("/images/{id}")
@@ -113,17 +125,21 @@ public class ProductController {
     @ResponseBody
     public Result<String> upload(@RequestParam(value = "file", required = false) MultipartFile file,
                                  HttpServletRequest request) {
-        String stored = storeImage(file, request);
-        if (stored == null) {
-            return Result.fail("请选择图片文件（jpg/jpeg/png/gif/webp，不超过 5MB）");
+        try {
+            String stored = storeImage(file, request);
+            if (stored == null) {
+                return Result.fail("请选择图片文件（jpg/jpeg/png/gif/webp，不超过 5MB）");
+            }
+            return Result.ok(stored);
+        } catch (IllegalArgumentException e) {
+            return Result.fail(e.getMessage());
         }
-        return Result.ok(stored);
     }
 
     @PostMapping("/delete/{id}")
     public String delete(@PathVariable("id") Long id) {
         productService.delete(id);
-        return "redirect:/product/list";
+        return RedirectSupport.back("/product/list");
     }
 
     @GetMapping("/api/list")
@@ -154,15 +170,70 @@ public class ProductController {
         if (!Arrays.asList("jpg", "jpeg", "png", "gif", "webp").contains(ext)) {
             throw new IllegalArgumentException("仅支持 jpg/jpeg/png/gif/webp 格式");
         }
+        byte[] head;
+        try {
+            head = file.getBytes();
+        } catch (Exception e) {
+            throw new IllegalArgumentException("无法读取上传文件：" + e.getMessage());
+        }
+        // 校验文件头魔数，防止改扩展名 / 伪造 Content-Type 上传非图片文件
+        if (!matchesMagic(ext, head)) {
+            throw new IllegalArgumentException("文件内容与扩展名不符，拒绝上传");
+        }
+        File dest = null;
         try {
             String realPath = request.getServletContext().getRealPath("/upload");
             File dir = new File(realPath);
             Files.createDirectories(dir.toPath());
             String fileName = UUID.randomUUID().toString().replace("-", "") + "." + ext;
-            file.transferTo(new File(dir, fileName));
+            dest = new File(dir, fileName);
+            file.transferTo(dest);
             return "/upload/" + fileName;
         } catch (Exception e) {
+            if (dest != null && dest.exists()) {
+                try {
+                    Files.deleteIfExists(dest.toPath());
+                } catch (Exception ignored) {
+                    // 清理失败不覆盖原始异常
+                }
+            }
             throw new IllegalStateException("图片保存失败：" + e.getMessage());
+        }
+    }
+
+    private boolean matchesMagic(String ext, byte[] h) {
+        if (h == null || h.length < 12) {
+            return false;
+        }
+        int b = 0xFF;
+        switch (ext) {
+            case "jpg":
+            case "jpeg":
+                return (h[0] & b) == 0xFF && (h[1] & b) == 0xD8 && (h[2] & b) == 0xFF;
+            case "png":
+                return (h[0] & b) == 0x89 && (h[1] & b) == 0x50 && (h[2] & b) == 0x4E
+                        && (h[3] & b) == 0x47 && (h[4] & b) == 0x0D && (h[5] & b) == 0x0A;
+            case "gif":
+                return h[0] == 'G' && h[1] == 'I' && h[2] == 'F' && h[3] == '8';
+            case "webp":
+                return h[0] == 'R' && h[1] == 'I' && h[2] == 'F' && h[3] == 'F'
+                        && h[8] == 'W' && h[9] == 'E' && h[10] == 'B' && h[11] == 'P';
+            default:
+                return false;
+        }
+    }
+
+    private void deleteStored(HttpServletRequest request, String stored) {
+        if (stored == null || !stored.startsWith("/upload/")) {
+            return;
+        }
+        try {
+            String realPath = request.getServletContext().getRealPath(stored);
+            if (realPath != null) {
+                Files.deleteIfExists(new File(realPath).toPath());
+            }
+        } catch (Exception ignored) {
+            // 清理失败不影响主流程异常
         }
     }
 }

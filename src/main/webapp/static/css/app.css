@@ -1000,6 +1000,9 @@ table.data > tbody > tr > td:first-child { padding-left: 28px; }
 table.data > thead > tr > th:last-child,
 table.data > tbody > tr > td:last-child { padding-right: 28px; }
 .panel-flush { overflow-x: auto; }
+/* 寄售单列表列较多：给表格最小宽度让横向滚动生效，取件信息列不再被压成窄条 */
+table.data-consignment { min-width: 1340px; }
+.data-consignment .col-pickup { min-width: 250px; }
 table.data .cell-title { font-size: 14.5px; }
 
 table.data td.mono, table.data td.dim.mono { white-space: nowrap; }

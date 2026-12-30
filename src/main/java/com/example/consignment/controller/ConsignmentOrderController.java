@@ -1,10 +1,13 @@
 package com.example.consignment.controller;
 
+import com.example.consignment.common.RedirectSupport;
+
 import com.example.consignment.common.Result;
 import com.example.consignment.entity.ConsignmentOrder;
 import com.example.consignment.entity.ConsignmentQuery;
 import com.example.consignment.entity.User;
 import com.example.consignment.service.ConsignmentOrderService;
+import com.example.consignment.service.PortalService;
 import com.github.pagehelper.PageInfo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -16,6 +19,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
 
@@ -24,10 +28,13 @@ import javax.servlet.http.HttpSession;
 public class ConsignmentOrderController {
 
     private final ConsignmentOrderService consignmentOrderService;
+    private final PortalService portalService;
 
     @Autowired
-    public ConsignmentOrderController(ConsignmentOrderService consignmentOrderService) {
+    public ConsignmentOrderController(ConsignmentOrderService consignmentOrderService,
+                                      PortalService portalService) {
         this.consignmentOrderService = consignmentOrderService;
+        this.portalService = portalService;
     }
 
     @GetMapping("/list")
@@ -55,7 +62,7 @@ public class ConsignmentOrderController {
     public String add(@ModelAttribute ConsignmentOrder order, HttpSession session) {
         User seller = (User) session.getAttribute("sessionUser");
         consignmentOrderService.add(order, seller);
-        return "redirect:/consignment/list";
+        return RedirectSupport.back("/consignment/list");
     }
 
     @GetMapping("/edit/{id}")
@@ -74,19 +81,38 @@ public class ConsignmentOrderController {
     public String edit(@PathVariable("id") Long id, @ModelAttribute ConsignmentOrder order) {
         order.setId(id);
         consignmentOrderService.update(order);
-        return "redirect:/consignment/list";
+        return RedirectSupport.back("/consignment/list");
     }
 
     @PostMapping("/status/{id}")
     public String changeStatus(@PathVariable("id") Long id, @RequestParam("status") Integer status) {
         consignmentOrderService.changeStatus(id, status);
-        return "redirect:/consignment/list";
+        return RedirectSupport.back("/consignment/list");
+    }
+
+    /** 管理员登记退回寄件单号，供卖家在「我的寄售」查看。 */
+    @PostMapping("/return-track/{id}")
+    public String setReturnTrack(@PathVariable("id") Long id,
+                                 @RequestParam("trackingNo") String trackingNo,
+                                 HttpSession session, RedirectAttributes flash) {
+        User user = (User) session.getAttribute("sessionUser");
+        if (user == null || !Long.valueOf(1L).equals(user.getRoleId())) {
+            flash.addFlashAttribute("error", "仅管理员可登记回寄单号");
+            return RedirectSupport.back("/consignment/list");
+        }
+        try {
+            consignmentOrderService.setReturnTracking(id, trackingNo);
+            flash.addFlashAttribute("ok", "回寄单号已登记：" + trackingNo.trim());
+        } catch (RuntimeException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return RedirectSupport.back("/consignment/list");
     }
 
     @PostMapping("/delete/{id}")
     public String delete(@PathVariable("id") Long id) {
         consignmentOrderService.delete(id);
-        return "redirect:/consignment/list";
+        return RedirectSupport.back("/consignment/list");
     }
 
     @GetMapping("/api/list")
